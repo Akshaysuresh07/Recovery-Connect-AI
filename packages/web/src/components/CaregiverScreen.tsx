@@ -38,6 +38,90 @@ const QUICK_SITUATIONS = [
   { id: 'other', emoji: '➕', label: 'Other Situation', color: '#90A4AE', text: 'Describing a unique recovery situation requiring guidance.' },
 ];
 
+function parseDynamicGeminiScript(
+  rawText: string,
+  situationText: string,
+  computedRisk: 'Low' | 'Moderate' | 'High' | 'Emergency',
+  isCrisis: boolean
+): StructuredAiGuidance {
+  const extractSection = (heading: string): string[] => {
+    const regex = new RegExp(`${heading}:?\\s*([\\s\\S]*?)(?=\\n\\d+\\.|$)`, 'i');
+    const match = rawText.match(regex);
+    if (!match) return [];
+    return match[1]
+      .split('\n')
+      .map((line) => line.replace(/^[-*•\d.\s]+/, '').trim())
+      .filter(Boolean);
+  };
+
+  const extractText = (heading: string): string => {
+    const regex = new RegExp(`${heading}:?\\s*([\\s\\S]*?)(?=\\n\\d+\\.|$)`, 'i');
+    const match = rawText.match(regex);
+    return match ? match[1].trim() : '';
+  };
+
+  const detectedIssue = extractText('2\\. Detected Issue') || (isCrisis ? 'Critical Crisis — High Risk' : 'Substance Craving & Distress');
+  const recommendedActions = extractSection('3\\. Immediate Recommended Actions');
+  const whatToSay = extractSection('4\\. What to Say');
+  const whatNotToSay = extractSection('5\\. What NOT to Say');
+  const learnWhy = extractText('6\\. Learn Why') || 'Substance cravings activate acute fight-or-flight responses. Calm presence lowers heart rate.';
+  const nextBestAction = extractText('7\\. Next Best Action') || 'Guide them through 5-4-3-2-1 Sensory Grounding';
+
+  // Parse Step-by-Step script steps from rawText
+  const stepsText = extractText('8\\. Step-by-Step Script') || rawText;
+  const stepLines = stepsText.split('\n').filter((l) => l.toLowerCase().includes('step'));
+
+  let scriptSteps: CaregiverScriptStep[] = [];
+
+  if (stepLines.length > 0) {
+    scriptSteps = stepLines.map((line, idx) => {
+      const cleanLine = line.replace(/^Step\s*\d+:?\s*/i, '').trim();
+      let type: CaregiverScriptStep['type'] = 'general';
+      let quote: string | undefined = undefined;
+
+      if (cleanLine.toLowerCase().includes('say:')) {
+        type = 'say';
+        quote = cleanLine.split(/say:/i)[1]?.trim();
+      } else if (cleanLine.toLowerCase().includes('avoid')) {
+        type = 'avoid';
+        quote = cleanLine.split(/avoid (saying:)?/i)[1]?.trim();
+      } else if (cleanLine.toLowerCase().includes('emergency') || cleanLine.toLowerCase().includes('call')) {
+        type = 'emergency';
+      }
+
+      return {
+        stepNumber: idx + 1,
+        title: `Step ${idx + 1}`,
+        action: cleanLine,
+        type,
+        quote,
+      };
+    });
+  }
+
+  if (scriptSteps.length < 2) {
+    scriptSteps = [
+      { stepNumber: 1, title: 'Stay Calm & Grounded', action: recommendedActions[0] || 'Take a deep breath and keep your voice steady.', type: 'general' },
+      { stepNumber: 2, title: 'What to Say', action: 'Speak with empathy without judgment.', quote: whatToSay[0] || '"I am right here with you. Take a slow breath."', type: 'say' },
+      { stepNumber: 3, title: 'What NOT to Say', action: 'Avoid confrontational triggers.', quote: whatNotToSay[0] || '"Do NOT express anger or judgment."', type: 'avoid' },
+      { stepNumber: 4, title: 'Monitor & Observe', action: 'Check breathing, pupils, and physical responsiveness.', type: 'monitor' },
+      { stepNumber: 5, title: 'Emergency Protocol', action: 'If immediate danger arises, call 112 / 108 or iCall (9152987821) immediately.', type: 'emergency' },
+    ];
+  }
+
+  return {
+    situation: situationText,
+    riskLevel: computedRisk,
+    detectedIssue,
+    recommendedActions: recommendedActions.length ? recommendedActions : ['Stay calm and maintain a steady posture.', 'Offer physical sensory grounding.', 'Keep emergency numbers ready.'],
+    whatToSay: whatToSay.length ? whatToSay : ['"I hear how strong this urge is right now. I care about your safety, and I am right here with you."'],
+    whatNotToSay: whatNotToSay.length ? whatNotToSay : ['"Why can\'t you just control yourself?"'],
+    learnWhy,
+    nextBestAction,
+    scriptSteps,
+  };
+}
+
 export const CaregiverScreen: React.FC<{ isLoggedIn?: boolean }> = ({ isLoggedIn = false }) => {
   // Voice & Interaction State
   const [voiceState, setVoiceState] = useState<'idle' | 'listening' | 'processing'>('idle');
@@ -168,39 +252,8 @@ export const CaregiverScreen: React.FC<{ isLoggedIn?: boolean }> = ({ isLoggedIn
         ? 'High'
         : 'Moderate';
 
-      // Parse AI output into structured guidance sections
-      const parsedGuidance: StructuredAiGuidance = {
-        situation: situationText,
-        riskLevel: computedRisk,
-        detectedIssue: isCrisis ? 'Critical Crisis — Overdose / Self-Harm Risk' : 'Severe Substance Craving & High Distress',
-        recommendedActions: [
-          'Stay calm — maintain low pitch and steady posture.',
-          'Position yourself between the individual and exit if safe, but do NOT physically block.',
-          'Offer physical sensory grounding (cold water or ice cube).',
-          'Keep crisis contacts ready on speed dial.',
-        ],
-        whatToSay: [
-          '"I hear how strong this urge is right now. I care about your safety, and I am right here with you."',
-          '"Before you make any decision to leave, can we sit together for just 5 minutes?"',
-          '"Tell me what this craving feels like in your body at this exact second."',
-        ],
-        whatNotToSay: [
-          '"You promised you wouldn\'t do this again!"',
-          '"Why can\'t you just control yourself?"',
-          '"If you leave, don\'t bother coming back."',
-        ],
-        learnWhy:
-          'Substance cravings trigger acute amygdala activation and fight-or-flight responses. Validating distress lowers heart rate and restores prefrontal cortex control.',
-        nextBestAction: 'Guide them through 5-4-3-2-1 Sensory Grounding',
-        scriptSteps: [
-          { stepNumber: 1, title: 'Stay Calm & Grounded', action: 'Take a deep breath and keep your voice steady and low.', type: 'general' },
-          { stepNumber: 2, title: 'Say exact words of support', action: 'Speak with empathy without judgment.', quote: '"I hear how strong this urge is right now. I care about you and your safety. Let\'s sit together for 5 minutes."', type: 'say' },
-          { stepNumber: 3, title: 'Avoid confrontational triggers', action: 'Do not bring up past promises or express anger.', quote: '"Do NOT say: You promised you wouldn\'t do this again!"', type: 'avoid' },
-          { stepNumber: 4, title: 'Monitor breathing and responsiveness', action: 'Check for physical signs of confusion, extreme drowsiness, or distress.', type: 'monitor' },
-          { stepNumber: 5, title: 'If symptoms escalate', action: 'If immediate danger or overdose is suspected, call 112 / 108 or iCall (9152987821) immediately.', type: 'emergency' },
-        ],
-      };
-
+      // Parse live Gemini AI output into structured guidance sections
+      const parsedGuidance = parseDynamicGeminiScript(rawText, situationText, computedRisk, isCrisis);
       setGuidance(parsedGuidance);
 
       // Post script to Shared Care Log for patient access
