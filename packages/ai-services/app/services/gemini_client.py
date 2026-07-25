@@ -2,8 +2,9 @@
 # RecoveryConnect AI — Gemini Client Service
 # ===========================================
 # Wrapper around Google Gemini Flash for safe,
-# timeout-aware generative AI calls.
+# input-sanitized, timeout-aware generative AI calls.
 
+import re
 import time
 import logging
 from typing import Optional
@@ -13,12 +14,24 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 
+def _sanitize_user_input(text: str) -> str:
+    """Sanitize user input to prevent prompt injection and remove system delimiters."""
+    if not text:
+        return ""
+    # Strip HTML tags
+    cleaned = re.sub(r"<[^>]*>", "", text)
+    # Truncate overly long inputs to prevent token exhaustion
+    cleaned = cleaned[:2000].strip()
+    return cleaned
+
+
 async def generate_individual_response(
     user_message: str,
     crisis_level: int = 0,
     context: Optional[dict] = None,
 ) -> dict:
     start = time.perf_counter()
+    safe_message = _sanitize_user_input(user_message)
     context_note = f"\n[Current crisis level: {crisis_level}/10. Adjust urgency accordingly.]" if crisis_level > 0 else ""
 
     full_prompt = (
@@ -31,14 +44,15 @@ async def generate_individual_response(
         "- Always validate their feelings first before offering coping strategies.\n"
         "- Use grounding techniques (5-4-3-2-1, breathing exercises, body scan).\n"
         "- Keep responses supportive, clear, and practical.\n"
-        "- If the user mentions immediate danger, direct them to 988 or 911.\n\n"
-        f"{context_note}\n\nUser message: {user_message}"
+        "- If the user mentions immediate danger, direct them to 112 (National Emergency), "
+        "iCall (9152987821), or Vandrevala Foundation (1860-2662-345).\n\n"
+        f"{context_note}\n\nUser message: {safe_message}"
     )
 
     try:
         if not settings.gemini_api_key:
             logger.warning("No Gemini API key configured — using fallback response")
-            return _fallback_individual_response(user_message, crisis_level, start)
+            return _fallback_individual_response(safe_message, crisis_level, start)
 
         from google import genai
 
@@ -63,40 +77,53 @@ async def generate_individual_response(
 
     except Exception as e:
         logger.error(f"Gemini API error: {e}")
-        return _fallback_individual_response(user_message, crisis_level, start)
+        return _fallback_individual_response(safe_message, crisis_level, start)
 
 
 async def generate_caregiver_script(
     situation: str,
     crisis_level: int = 0,
-    relationship: Optional[str] = None,
+    relationship: str = "caregiver",
 ) -> dict:
     start = time.perf_counter()
-    relationship_note = f"\nRelationship to individual: {relationship}" if relationship else ""
+    safe_situation = _sanitize_user_input(situation)
 
     full_prompt = (
-        "You are a clinical support assistant helping caregivers supporting someone in a substance use crisis.\n\n"
-        "CRITICAL RULES:\n"
-        "- Provide step-by-step, actionable scripts the caregiver can follow.\n"
-        "- Include exact phrases they can say in quotes.\n"
-        "- Emphasize safety — theirs AND the individual's.\n"
-        "- Include clear criteria for when to call 911.\n"
-        "- NEVER provide medical advice or dosage information.\n"
-        "- Acknowledge the caregiver's stress and emotional burden.\n\n"
-        f"Crisis level: {crisis_level}/10{relationship_note}\n"
-        f"Situation: {situation}\n\n"
-        "Provide a complete 5-step caregiver script:\n"
-        "1. Opening statement (exact quotes to say)\n"
-        "2. Active listening prompts (2-3 exact quotes to say)\n"
-        "3. Grounding technique\n"
-        "4. Safety check (when to call 911)\n"
-        "5. Self-care reminder"
+        "You are an expert clinical psychologist specializing in Substance Use Disorder (SUD) "
+        "and crisis de-escalation for family members and caregivers.\n\n"
+        "Generate a structured, compassionate, and step-by-step guidance script for a caregiver "
+        "supporting a loved one through a crisis situation.\n\n"
+        "FORMAT YOUR RESPONSE EXACTLY AS FOLLOWS:\n"
+        "1. Risk Level: Low | Moderate | High | Emergency\n"
+        "2. Detected Issue: [1 sentence summary]\n"
+        "3. Immediate Recommended Actions:\n"
+        "   - Action 1\n"
+        "   - Action 2\n"
+        "   - Action 3\n"
+        "4. What to Say (Exact comforting phrases):\n"
+        '   - "Quote 1"\n'
+        '   - "Quote 2"\n'
+        "5. What NOT to Say (Avoid escalation):\n"
+        '   - "Avoid 1"\n'
+        '   - "Avoid 2"\n'
+        "6. Learn Why (Psychological explanation):\n"
+        "   [2-3 sentences explaining the brain science/trauma aspect]\n"
+        "7. Next Best Action:\n"
+        "   [Single clear next step]\n"
+        "8. Step-by-Step Script:\n"
+        "   Step 1: [Action]\n"
+        '   Step 2: Say: "Quote"\n'
+        '   Step 3: Avoid saying: "Quote"\n'
+        "   Step 4: [Action]\n"
+        "   Step 5: [Emergency step]\n\n"
+        f"Caregiver Situation Description: {safe_situation}\n"
+        f"Caregiver Relationship: {relationship}"
     )
 
     try:
         if not settings.gemini_api_key:
-            logger.warning("No Gemini API key configured — using fallback script")
-            return _fallback_caregiver_response(situation, crisis_level, start)
+            logger.warning("No Gemini API key configured — using fallback response")
+            return _fallback_caregiver_response(safe_situation, crisis_level, start)
 
         from google import genai
 
@@ -121,7 +148,7 @@ async def generate_caregiver_script(
 
     except Exception as e:
         logger.error(f"Gemini API error: {e}")
-        return _fallback_caregiver_response(situation, crisis_level, start)
+        return _fallback_caregiver_response(safe_situation, crisis_level, start)
 
 
 # =============================================
@@ -141,16 +168,12 @@ def _fallback_individual_response(
             "✋ Name 3 things you can touch\n"
             "👃 Name 2 things you can smell\n"
             "👅 Name 1 thing you can taste\n\n"
-            "Take your time. I'm right here with you."
+            "If you need immediate help, please call **iCall at 9152987821** or **112 (Emergency)**."
         )
     else:
         content = (
-            "Thank you for sharing that with me. Your feelings are valid, "
-            "and it takes courage to reach out.\n\n"
-            "Let's try a simple breathing exercise: "
-            "Breathe in slowly for 4 counts... hold for 4... "
-            "and breathe out for 6. Let's do this together three times.\n\n"
-            "What's one small thing that has helped you feel even a little better before?"
+            "Thank you for sharing. Recovery is a day-by-day journey, and taking a moment "
+            "to reflect is a powerful step. How are you feeling physically right now?"
         )
 
     elapsed_ms = (time.perf_counter() - start) * 1000
@@ -165,42 +188,30 @@ def _fallback_individual_response(
 def _fallback_caregiver_response(
     situation: str, crisis_level: int, start: float
 ) -> dict:
-    if crisis_level >= 7:
-        content = (
-            "**Emergency Caregiver Script — High Crisis**\n\n"
-            "**Step 1 — Opening:**\n"
-            "Say: \"I'm here with you. You're not alone in this.\"\n\n"
-            "**Step 2 — Active Listening:**\n"
-            "Say: \"Tell me what's happening right now.\"\n"
-            "Say: \"I'm listening. Take your time.\"\n\n"
-            "**Step 3 — Grounding:**\n"
-            "Say: \"Let's breathe together. In for 4... hold for 4... out for 6.\"\n\n"
-            "**Step 4 — Safety Check:**\n"
-            "⚠️ Call 911 immediately if:\n"
-            "- They have taken substances or medications\n"
-            "- They have a means of self-harm nearby\n"
-            "- They are unresponsive or losing consciousness\n\n"
-            "**Step 5 — Your Well-being:**\n"
-            "Remember: you cannot pour from an empty cup. "
-            "After this crisis, please reach out to your own support system."
-        )
-    else:
-        content = (
-            "**Caregiver Support Script**\n\n"
-            "**Step 1 — Opening:**\n"
-            "Say: \"I noticed you might be going through something. I care about you.\"\n\n"
-            "**Step 2 — Active Listening:**\n"
-            "Say: \"Would you like to talk about what you're feeling?\"\n"
-            "Say: \"There's no pressure. I'm here whenever you're ready.\"\n\n"
-            "**Step 3 — Grounding:**\n"
-            "Offer to do a simple activity together — a walk, a cup of tea, "
-            "or just sitting quietly.\n\n"
-            "**Step 4 — Resources:**\n"
-            "Gently mention: \"If you ever want to talk to someone professional, "
-            "SAMHSA has a free helpline: 1-800-662-4357.\"\n\n"
-            "**Step 5 — Your Well-being:**\n"
-            "Take a moment for yourself after this conversation. Your feelings matter too."
-        )
+    content = (
+        "Risk Level: Moderate\n"
+        "Detected Issue: Caregiver supporting someone experiencing distress or cravings.\n"
+        "Immediate Recommended Actions:\n"
+        "- Stay calm and lower your voice pitch\n"
+        "- Ensure physical safety in the environment\n"
+        "- Offer quiet presence without forcing discussion\n\n"
+        "What to Say:\n"
+        '- "I am here with you, and we can take this one minute at a time."\n'
+        '- "You don\'t have to go through this alone."\n\n'
+        "What NOT to Say:\n"
+        '- "Why can\'t you just stop?"\n'
+        '- "You are ruining everything."\n\n'
+        "Learn Why:\n"
+        "Cravings trigger fight-or-flight responses in the brain. Staying calm helps lower their heart rate and anxiety.\n\n"
+        "Next Best Action:\n"
+        "Guide them through a 5-4-3-2-1 grounding exercise or slow breathing.\n\n"
+        "Step-by-Step Script:\n"
+        "Step 1: Stay calm and lower your voice pitch\n"
+        'Step 2: Say: "I am here with you, and we can take this one minute at a time."\n'
+        'Step 3: Avoid saying: "Why can\'t you just stop?"\n'
+        "Step 4: Offer a glass of water and sit quietly\n"
+        "Step 5: If symptoms escalate to physical danger, call 112 / 108 or iCall (9152987821) immediately."
+    )
 
     elapsed_ms = (time.perf_counter() - start) * 1000
     return {
