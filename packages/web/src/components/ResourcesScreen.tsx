@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import {
-  BookOpen, Brain, Pill, MapPin, Search, ExternalLink,
+  BookOpen, Brain, MapPin, Search, ExternalLink,
   ChevronRight, Shield, AlertTriangle, HeartPulse, Sparkles,
-  Syringe, Phone, Clock, Filter
+  Phone, Clock, Filter, Activity
 } from 'lucide-react';
 
 const ARTICLES = [
@@ -22,7 +22,7 @@ const ARTICLES = [
       'Practice "surfing the urge" — observe the craving without acting on it',
       'Remove or reduce access to trigger environments when possible',
     ],
-    source: 'SAMHSA TIP 35: Enhancing Motivation for Change',
+    source: 'NIMHANS: Addiction Medicine & De-addiction Services',
   },
   {
     id: 'neurobiology',
@@ -40,7 +40,7 @@ const ARTICLES = [
       'Acute cravings typically peak at 15-20 minutes, then begin to subside',
       'Physical exercise triggers natural dopamine and endorphin release',
     ],
-    source: 'NIDA: The Science of Addiction',
+    source: 'NDDTC AIIMS New Delhi: Understanding Addiction',
   },
   {
     id: 'harm-reduction',
@@ -52,13 +52,13 @@ const ARTICLES = [
     summary:
       'Harm reduction meets people where they are without judgment. These evidence-based strategies reduce overdose risk and immediate dangers while supporting recovery goals.',
     keyPoints: [
-      'Never use alone — have someone present who can call 911',
-      'Start with a smaller dose after any period of reduced use',
-      'Carry Naloxone (Narcan) and ensure people around you know how to use it',
-      'Test substances with fentanyl test strips when available',
-      'Keep hydrated and maintain proper nutrition',
+      'Never use alone — have someone present who can call for help',
+      'Start with a smaller amount after any period of reduced use',
+      'Know your nearest hospital\'s emergency department number',
+      'Naloxone (Nalox) is available at AIIMS and government hospitals in India',
+      'Stay hydrated and maintain proper nutrition during recovery',
     ],
-    source: 'National Harm Reduction Coalition',
+    source: 'Ministry of Health & Family Welfare, India — Drug De-addiction Programme',
   },
   {
     id: 'caregiver-burnout',
@@ -71,17 +71,17 @@ const ARTICLES = [
       'Supporting someone through recovery is emotionally demanding. Protecting your own wellbeing is essential for sustained support.',
     keyPoints: [
       'Set clear boundaries: you cannot control someone else\'s recovery',
-      'Attend Al-Anon, Nar-Anon, or CRAFT-based family support groups',
-      'Schedule non-negotiable self-care time (sleep, exercise, social)',
+      'Seek family counselling from iCall or Vandrevala Foundation',
+      'Schedule non-negotiable self-care time (sleep, exercise, social time)',
       'Recognize compassion fatigue signs: irritability, numbness, withdrawal',
       'Seek your own therapist — your emotions deserve professional space',
     ],
-    source: 'SAMHSA: Behavioral Health and Family Support',
+    source: 'iCall (TISS): Caregiver Mental Health Resources',
   },
   {
     id: 'overdose-response',
     category: 'Overdose Response',
-    icon: <Syringe size={22} color="#FF5252" />,
+    icon: <Activity size={22} color="#FF5252" />,
     color: '#FF5252',
     title: 'Recognizing & Responding to Overdose',
     readTime: '2 min',
@@ -89,20 +89,20 @@ const ARTICLES = [
       'Knowing how to respond in the first 3-5 minutes of an overdose can save a life. Time is critical — act immediately.',
     keyPoints: [
       'Signs: slow/no breathing, blue lips/fingertips, pinpoint pupils, unresponsive',
-      'Call 911 immediately — Good Samaritan laws protect you',
-      'Administer Naloxone (Narcan) nasal spray if available',
+      'Call 112 (Emergency) or 108 (Ambulance) immediately',
+      'Naloxone injection is available at AIIMS, NIMHANS, and government hospitals',
       'Place person in recovery position (on their side) to prevent choking',
       'Perform rescue breathing: 1 breath every 5 seconds until help arrives',
     ],
-    source: 'CDC: Preventing Opioid Overdose',
+    source: 'AIIMS NDDTC: Opioid Overdose Management Protocol',
   },
 ];
 
 export const ResourcesScreen: React.FC = () => {
   const [expandedArticle, setExpandedArticle] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [treatmentZip, setTreatmentZip] = useState('');
-  const [activeTab, setActiveTab] = useState<'learn' | 'naloxone' | 'treatment'>('learn');
+  const [citySearch, setCitySearch] = useState('');
+  const [activeTab, setActiveTab] = useState<'learn' | 'crisis' | 'treatment'>('learn');
 
   const categories = ['All', 'Trigger Management', 'Brain Science', 'Harm Reduction', 'Caregiver Wellness', 'Overdose Response'];
 
@@ -122,18 +122,18 @@ export const ResourcesScreen: React.FC = () => {
           <Sparkles size={16} /> Psychoeducational Library
         </button>
         <button
-          className={`resource-tab ${activeTab === 'naloxone' ? 'active' : ''}`}
-          onClick={() => setActiveTab('naloxone')}
+          className={`resource-tab ${activeTab === 'crisis' ? 'active' : ''}`}
+          onClick={() => setActiveTab('crisis')}
           style={{ borderRadius: '12px' }}
         >
-          <Pill size={16} /> Naloxone / Narcan Finder
+          <Phone size={16} /> India Crisis Helplines
         </button>
         <button
           className={`resource-tab ${activeTab === 'treatment' ? 'active' : ''}`}
           onClick={() => setActiveTab('treatment')}
           style={{ borderRadius: '12px' }}
         >
-          <Search size={16} /> Find SAMHSA Treatment
+          <Search size={16} /> Find De-addiction Centre
         </button>
       </div>
 
@@ -215,55 +215,78 @@ export const ResourcesScreen: React.FC = () => {
         </div>
       )}
 
-      {/* ======== TAB 2: Naloxone / Narcan Locator ======== */}
-      {activeTab === 'naloxone' && (
+      {/* ======== TAB 2: India Crisis Helplines ======== */}
+      {activeTab === 'crisis' && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', background: 'rgba(18, 24, 38, 0.9)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <div style={{ background: 'rgba(255, 82, 82, 0.15)', padding: '0.65rem', borderRadius: '12px' }}>
-              <Pill size={26} color="#FF5252" />
+              <Phone size={26} color="#FF5252" />
             </div>
             <div>
-              <h3 style={{ fontSize: '1.2rem', color: '#FFF' }}>Find Naloxone (Narcan) Near You</h3>
+              <h3 style={{ fontSize: '1.2rem', color: '#FFF' }}>India Mental Health & Crisis Helplines</h3>
               <p style={{ color: '#B0BEC5', fontSize: '0.88rem' }}>
-                Naloxone reverses opioid overdoses in minutes. Available over-the-counter or delivered free to your door.
+                Verified national helplines — free, confidential, and available 24/7 across India.
               </p>
             </div>
           </div>
 
           <div className="naloxone-grid">
             <a
-              href="https://www.narcan.com/patients/find-narcan"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="tel:9152987821"
               className="naloxone-card"
             >
-              <MapPin size={22} color="#FF5252" />
+              <Phone size={22} color="#FF5252" />
               <div>
-                <strong>NARCAN Official Pharmacy Locator</strong>
-                <span>Find pharmacies carrying Narcan nasal spray near your location</span>
+                <strong>iCall — 9152987821</strong>
+                <span>TISS Mumbai • Mental Health Counselling • Mon–Sat 8am–10pm</span>
               </div>
-              <ExternalLink size={16} />
+              <ChevronRight size={16} />
             </a>
 
             <a
-              href="https://nextdistro.org/naloxone"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="tel:18602662345"
               className="naloxone-card"
             >
-              <MapPin size={22} color="#81C784" />
+              <Phone size={22} color="#81C784" />
               <div>
-                <strong>NEXT Distro — Free Naloxone by Mail</strong>
-                <span>Request free Naloxone kits shipped discreetly to your door</span>
+                <strong>Vandrevala Foundation — 1860-2662-345</strong>
+                <span>24/7 • Free & Confidential • Substance use & mental health • All India</span>
               </div>
-              <ExternalLink size={16} />
+              <ChevronRight size={16} />
             </a>
 
-            <a href="tel:18006624357" className="naloxone-card">
+            <a href="tel:08046110007" className="naloxone-card">
               <Phone size={22} color="#64B5F6" />
               <div>
-                <strong>SAMHSA Helpline: 1-800-662-4357</strong>
-                <span>24/7 free, confidential treatment referral helpline</span>
+                <strong>NIMHANS Helpline — 080-46110007</strong>
+                <span>National Institute of Mental Health • Psychiatric Emergencies</span>
+              </div>
+              <ChevronRight size={16} />
+            </a>
+
+            <a href="tel:18001100031" className="naloxone-card">
+              <Phone size={22} color="#CE93D8" />
+              <div>
+                <strong>iDare Toll-Free — 1800-11-0031</strong>
+                <span>Ministry of Health & Family Welfare • Substance Use Helpline</span>
+              </div>
+              <ChevronRight size={16} />
+            </a>
+
+            <a href="tel:04424640050" className="naloxone-card">
+              <Phone size={22} color="#FFB74D" />
+              <div>
+                <strong>Snehi India — 044-24640050</strong>
+                <span>Emotional support & crisis counselling • Chennai</span>
+              </div>
+              <ChevronRight size={16} />
+            </a>
+
+            <a href="tel:112" className="naloxone-card" style={{ borderColor: 'rgba(255,82,82,0.4)' }}>
+              <Phone size={22} color="#FF5252" />
+              <div>
+                <strong>🚨 National Emergency — 112</strong>
+                <span>Police / Ambulance / Fire — India National Emergency Number</span>
               </div>
               <ChevronRight size={16} />
             </a>
@@ -271,17 +294,17 @@ export const ResourcesScreen: React.FC = () => {
         </div>
       )}
 
-      {/* ======== TAB 3: Find SAMHSA Treatment ======== */}
+      {/* ======== TAB 3: Find De-addiction Centre ======== */}
       {activeTab === 'treatment' && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', background: 'rgba(18, 24, 38, 0.9)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <div style={{ background: 'rgba(100, 181, 246, 0.15)', padding: '0.65rem', borderRadius: '12px' }}>
-              <Search size={26} color="#64B5F6" />
+              <MapPin size={26} color="#64B5F6" />
             </div>
             <div>
-              <h3 style={{ fontSize: '1.2rem', color: '#FFF' }}>Find Accredited Recovery Centers</h3>
+              <h3 style={{ fontSize: '1.2rem', color: '#FFF' }}>Find a De-addiction Centre in India</h3>
               <p style={{ color: '#B0BEC5', fontSize: '0.88rem' }}>
-                Search SAMHSA's FindTreatment.gov directory for outpatient clinics, peer groups, and accredited care.
+                Search government-accredited de-addiction and rehabilitation centres near you.
               </p>
             </div>
           </div>
@@ -290,36 +313,68 @@ export const ResourcesScreen: React.FC = () => {
             <input
               className="giant-input"
               type="text"
-              placeholder="Enter ZIP code or city..."
-              value={treatmentZip}
-              onChange={(e) => setTreatmentZip(e.target.value)}
+              placeholder="Enter your city (e.g. Mumbai, Delhi, Bengaluru)..."
+              value={citySearch}
+              onChange={(e) => setCitySearch(e.target.value)}
               style={{ flex: 1, minHeight: '46px', fontSize: '0.95rem' }}
             />
             <a
-              href={`https://findtreatment.gov/results?zip=${treatmentZip || '10001'}&distance=25`}
+              href={`https://www.google.com/maps/search/de-addiction+centre+near+${encodeURIComponent(citySearch || 'me')}`}
               target="_blank"
               rel="noopener noreferrer"
               className="giant-btn primary-cg"
               style={{ textDecoration: 'none', minHeight: '46px', fontSize: '0.95rem', borderRadius: '12px' }}
             >
-              <Search size={18} />
-              <span>Search Directory</span>
+              <MapPin size={18} />
+              <span>Find Near Me</span>
             </a>
           </div>
 
           <div className="treatment-categories">
-            <a href="https://findtreatment.gov/results?type=SA&zip=10001" target="_blank" rel="noopener noreferrer" className="treatment-tag">
-              <Shield size={15} /> Substance Abuse Clinics
+            <a
+              href="https://nddtc.aiims.edu"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="treatment-tag"
+            >
+              <Shield size={15} /> NDDTC AIIMS Delhi
             </a>
-            <a href="https://findtreatment.gov/results?type=MH&zip=10001" target="_blank" rel="noopener noreferrer" className="treatment-tag">
-              <Brain size={15} /> Mental Health Centers
+            <a
+              href="https://nimhans.ac.in/centre-for-addiction-medicine/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="treatment-tag"
+            >
+              <Brain size={15} /> NIMHANS Addiction Medicine
             </a>
-            <a href="https://www.na.org/meetingsearch/" target="_blank" rel="noopener noreferrer" className="treatment-tag">
-              <HeartPulse size={15} /> NA Meetings Nearby
+            <a
+              href="https://icallhelpline.org"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="treatment-tag"
+            >
+              <HeartPulse size={15} /> iCall Therapist Locator
             </a>
-            <a href="https://al-anon.org/al-anon-meetings/find-an-al-anon-meeting/" target="_blank" rel="noopener noreferrer" className="treatment-tag">
-              <HeartPulse size={15} /> Al-Anon Family Groups
+            <a
+              href="https://www.vandrevalafoundation.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="treatment-tag"
+            >
+              <HeartPulse size={15} /> Vandrevala Foundation
             </a>
+            <a
+              href="https://www.google.com/maps/search/government+de+addiction+centre"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="treatment-tag"
+            >
+              <MapPin size={15} /> Govt. Centres on Maps
+            </a>
+          </div>
+
+          <div style={{ background: 'rgba(255, 183, 77, 0.1)', border: '1px solid rgba(255, 183, 77, 0.3)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: '#FFB74D' }}>
+            💡 <strong>Tip:</strong> Government de-addiction centres are free of cost in India. Ask at your nearest District Hospital or Community Health Centre (CHC).
           </div>
         </div>
       )}

@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Shield, Save, Trash2, Plus, X, Phone, User, AlertTriangle,
-  Heart, CheckCircle, Lock, Download, ChevronDown, ChevronUp,
-  Sparkles, MapPin, PhoneCall, FileText, Check
+  Shield, Save, Trash2, Plus, X, Phone, AlertTriangle,
+  Heart, Lock, Download, MapPin, PhoneCall, Check
 } from 'lucide-react';
 
 interface EmergencyContact {
@@ -26,35 +25,16 @@ interface SafetyPlan {
 
 const EMPTY_PLAN: SafetyPlan = {
   lastUpdated: '',
-  triggers: [
-    'Driving past old places associated with substance use',
-    'Feeling isolated or overwhelmed late at night',
-    'High stress after intense interpersonal conflict',
-  ],
-  warningSigns: [
-    'Skipping support meetings or isolating from family',
-    'Irritability and sudden mood swings',
-    'Thinking "just one time won\'t hurt"',
-  ],
-  copingStrategies: [
-    'Use 5-4-3-2-1 Sensory Grounding Tool on RecoveryConnect AI',
-    'Go for a 15-minute brisk walk outdoors',
-    'Hold an ice cube or wash face with cold water',
-  ],
-  reasonsToLive: [
-    'My health, future, and family',
-    'Building a peaceful, stable life',
-  ],
-  safePlaces: [
-    'Sister\'s house or trusted friend\'s home',
-    'Local community center or recovery meeting hall',
-  ],
+  triggers: [''],
+  warningSigns: [''],
+  copingStrategies: [''],
+  reasonsToLive: [''],
+  safePlaces: [''],
   emergencyContacts: [
-    { id: '1', name: 'Sarah (Caregiver)', phone: '555-0192', relationship: 'Primary Caregiver' },
-    { id: '2', name: 'Dr. Roberts', phone: '555-0144', relationship: 'Recovery Counselor' },
+    { id: '1', name: '', phone: '', relationship: '' },
   ],
-  professionalResources: ['988 Suicide & Crisis Lifeline', 'SAMHSA 1-800-662-4357'],
-  environmentSafety: 'Keep alcohol and substances out of the home. Store all prescription medications locked away.',
+  professionalResources: ['iCall: 9152987821', 'Vandrevala Foundation: 1860-2662-345'],
+  environmentSafety: '',
 };
 
 const STORAGE_KEY = 'rc_safety_plan_v1';
@@ -75,7 +55,6 @@ function savePlan(plan: SafetyPlan): void {
 export const SafetyPlanScreen: React.FC = () => {
   const [plan, setPlan] = useState<SafetyPlan>(loadPlan);
   const [saved, setSaved] = useState(false);
-  const [expandedSection, setExpandedSection] = useState<string | null>('all');
 
   useEffect(() => {
     setSaved(false);
@@ -89,17 +68,7 @@ export const SafetyPlanScreen: React.FC = () => {
 
   const handleClear = () => {
     if (window.confirm('Are you sure you want to clear your safety plan? This action cannot be undone.')) {
-      setPlan({
-        lastUpdated: '',
-        triggers: [''],
-        warningSigns: [''],
-        copingStrategies: [''],
-        reasonsToLive: [''],
-        safePlaces: [''],
-        emergencyContacts: [{ id: '1', name: '', phone: '', relationship: '' }],
-        professionalResources: [''],
-        environmentSafety: '',
-      });
+      setPlan({ ...EMPTY_PLAN });
       localStorage.removeItem(STORAGE_KEY);
     }
   };
@@ -107,7 +76,7 @@ export const SafetyPlanScreen: React.FC = () => {
   const handleExport = () => {
     const text = [
       '=== MY RELAPSE PREVENTION SAFETY PLAN ===',
-      `Last Updated: ${plan.lastUpdated ? new Date(plan.lastUpdated).toLocaleString() : 'Just Now'}`,
+      `Last Updated: ${plan.lastUpdated ? new Date(plan.lastUpdated).toLocaleString('en-IN') : 'Just Now'}`,
       '',
       '--- 1. MY PERSONAL TRIGGERS ---',
       ...plan.triggers.filter(Boolean).map((t, i) => `${i + 1}. ${t}`),
@@ -130,10 +99,11 @@ export const SafetyPlanScreen: React.FC = () => {
       '--- 7. ENVIRONMENT SAFETY NOTES ---',
       plan.environmentSafety || 'None specified',
       '',
-      '=== 24/7 CRISIS RESOURCES ===',
-      '988 Suicide & Crisis Lifeline: Call or Text 988',
-      'Crisis Text Line: Text HOME to 741741',
-      'SAMHSA Helpline: 1-800-662-4357',
+      '=== 24/7 INDIA CRISIS RESOURCES ===',
+      'iCall (TISS Mumbai): 9152987821 | Mon–Sat 8am–10pm',
+      'Vandrevala Foundation: 1860-2662-345 | 24/7 Free & Confidential',
+      'NIMHANS Helpline: 080-46110007 | Psychiatric Emergencies',
+      'iDare (Ministry of Health Toll-Free): 1800-11-0031',
     ].join('\n');
 
     const blob = new Blob([text], { type: 'text/plain' });
@@ -177,7 +147,7 @@ export const SafetyPlanScreen: React.FC = () => {
       color: '#FFB74D',
       description: 'People, places, emotions, or situations that activate cravings.',
       field: 'triggers' as keyof SafetyPlan,
-      placeholder: 'e.g., Driving past old places, feeling lonely late at night...',
+      placeholder: 'e.g., Feeling isolated late at night, financial stress, specific locations...',
     },
     {
       id: 'warnings',
@@ -186,7 +156,7 @@ export const SafetyPlanScreen: React.FC = () => {
       color: '#FF7043',
       description: 'Behavioral or emotional signals that a relapse may be approaching.',
       field: 'warningSigns' as keyof SafetyPlan,
-      placeholder: 'e.g., Isolating from friends, skipping meals, irritability...',
+      placeholder: 'e.g., Skipping meals, withdrawing from family, sudden irritability...',
     },
     {
       id: 'coping',
@@ -195,7 +165,7 @@ export const SafetyPlanScreen: React.FC = () => {
       color: '#81C784',
       description: 'Actions you can take independently when cravings arise.',
       field: 'copingStrategies' as keyof SafetyPlan,
-      placeholder: 'e.g., Use 5-4-3-2-1 Sensory Grounding tool, 15-minute walk...',
+      placeholder: 'e.g., Use 5-4-3-2-1 Sensory Grounding tool, go for a walk, call a friend...',
     },
     {
       id: 'reasons',
@@ -204,7 +174,7 @@ export const SafetyPlanScreen: React.FC = () => {
       color: '#F48FB1',
       description: 'Motivations, family, goals, or memories that matter most to you.',
       field: 'reasonsToLive' as keyof SafetyPlan,
-      placeholder: 'e.g., My health, daughter\'s smile, achieving my career goals...',
+      placeholder: 'e.g., My family, health, career goals, spiritual faith...',
     },
     {
       id: 'safePlaces',
@@ -213,13 +183,13 @@ export const SafetyPlanScreen: React.FC = () => {
       color: '#64B5F6',
       description: 'Physical locations where you feel safe and cravings are weaker.',
       field: 'safePlaces' as keyof SafetyPlan,
-      placeholder: 'e.g., Sister\'s house, local community center, library...',
+      placeholder: 'e.g., Family member\'s home, local temple/masjid/church, community centre...',
     },
   ];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }}>
-      
+
       {/* Top Hero Banner */}
       <div
         className="card"
@@ -244,7 +214,7 @@ export const SafetyPlanScreen: React.FC = () => {
               My Relapse Prevention Safety Plan
             </h2>
             <p style={{ color: '#B0BEC5', fontSize: '0.88rem', marginTop: '0.15rem' }}>
-              Pre-fill during calm moments. Referenced in real-time by AI during crisis support.
+              Pre-fill during calm moments. Referenced by AI during crisis support.
             </p>
           </div>
         </div>
@@ -322,7 +292,7 @@ export const SafetyPlanScreen: React.FC = () => {
             🔒 Local-First Privacy Architecture
           </strong>
           <p style={{ color: '#B0BEC5', fontSize: '0.85rem', lineHeight: '1.4', marginTop: '0.15rem' }}>
-            Your safety plan is stored strictly on your device (browser localStorage). No personal data is sent to external servers, guaranteeing HIPAA &amp; 42 CFR Part 2 privacy compliance.
+            Your safety plan is stored strictly on your device (browser localStorage). No personal data is ever sent to external servers.
           </p>
         </div>
       </div>
@@ -429,7 +399,7 @@ export const SafetyPlanScreen: React.FC = () => {
               <input
                 className="giant-input"
                 type="text"
-                placeholder="Name (e.g. Sarah)"
+                placeholder="Name"
                 value={contact.name}
                 onChange={(e) => {
                   const contacts = [...plan.emergencyContacts];
@@ -441,7 +411,7 @@ export const SafetyPlanScreen: React.FC = () => {
               <input
                 className="giant-input"
                 type="tel"
-                placeholder="Phone (e.g. 555-0192)"
+                placeholder="Phone (Indian number)"
                 value={contact.phone}
                 onChange={(e) => {
                   const contacts = [...plan.emergencyContacts];
@@ -453,7 +423,7 @@ export const SafetyPlanScreen: React.FC = () => {
               <input
                 className="giant-input"
                 type="text"
-                placeholder="Relationship (e.g. Caregiver/Sponsor)"
+                placeholder="Relationship (e.g. Caregiver)"
                 value={contact.relationship}
                 onChange={(e) => {
                   const contacts = [...plan.emergencyContacts];
@@ -524,21 +494,21 @@ export const SafetyPlanScreen: React.FC = () => {
           </div>
           <div>
             <h3 style={{ color: '#CE93D8', fontSize: '1.1rem', fontWeight: 700 }}>7. Living Environment Safety Steps</h3>
-            <p style={{ color: '#B0BEC5', fontSize: '0.82rem' }}>Steps taken to reduce triggers and physical availability of substances in the home.</p>
+            <p style={{ color: '#B0BEC5', fontSize: '0.82rem' }}>Steps taken to reduce triggers and physical availability of substances at home.</p>
           </div>
         </div>
 
         <textarea
           className="giant-input"
           rows={3}
-          placeholder="Describe physical steps (e.g. Keep home substance-free, lock prescription medications, avoid storing cash)..."
+          placeholder="Describe physical steps (e.g. Keep home substance-free, lock prescription medications, avoid storing large cash at home)..."
           value={plan.environmentSafety}
           onChange={(e) => setPlan({ ...plan, environmentSafety: e.target.value })}
           style={{ width: '100%', resize: 'vertical', fontSize: '0.92rem' }}
         />
       </div>
 
-      {/* 24/7 Crisis Footer */}
+      {/* 24/7 India Crisis Footer */}
       <div
         style={{
           background: 'rgba(255, 82, 82, 0.08)',
@@ -554,12 +524,18 @@ export const SafetyPlanScreen: React.FC = () => {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#FF5252', fontWeight: 700 }}>
           <PhoneCall size={18} />
-          <span>24/7 Emergency Support Always Active:</span>
+          <span>24/7 India Crisis Support:</span>
         </div>
         <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', fontSize: '0.9rem' }}>
-          <a href="tel:988" style={{ color: '#FF5252', fontWeight: 800, textDecoration: 'none' }}>📞 Call 988</a>
-          <a href="sms:741741?body=HOME" style={{ color: '#81C784', fontWeight: 800, textDecoration: 'none' }}>📱 Text 741741</a>
-          <a href="tel:18006624357" style={{ color: '#64B5F6', fontWeight: 800, textDecoration: 'none' }}>🏥 SAMHSA 1-800-662-4357</a>
+          <a href="tel:9152987821" style={{ color: '#FF5252', fontWeight: 800, textDecoration: 'none' }}>
+            📞 iCall: 9152987821
+          </a>
+          <a href="tel:18602662345" style={{ color: '#81C784', fontWeight: 800, textDecoration: 'none' }}>
+            📞 Vandrevala: 1860-2662-345
+          </a>
+          <a href="tel:08046110007" style={{ color: '#64B5F6', fontWeight: 800, textDecoration: 'none' }}>
+            🏥 NIMHANS: 080-46110007
+          </a>
         </div>
       </div>
     </div>

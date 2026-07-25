@@ -103,7 +103,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               boxShadow: '0 0 16px rgba(255, 82, 82, 0.5)',
             }}
           >
-            <PhoneCall size={16} /> 988 Crisis Help
+            <PhoneCall size={16} /> iCall: 9152987821
           </button>
         </div>
       </header>
@@ -333,7 +333,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   onClick={onOpenEmergency}
                   style={{ background: '#FF5252', color: '#FFF', border: 'none', borderRadius: '16px', padding: '0.45rem 0.85rem', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
                 >
-                  <PhoneCall size={14} /> 988 Call
+                  <PhoneCall size={14} /> iCall: 9152987821
                 </button>
               </div>
             </div>
@@ -429,7 +429,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* Footer */}
       <footer style={{ padding: '1.5rem', textAlign: 'center', color: '#B0BEC5', fontSize: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-        RecoveryConnect AI • Multi-Modal GenAI Platform • Deterministic Safety Engine • 988 Suicide &amp; Crisis Lifeline
+        RecoveryConnect AI • Multi-Modal GenAI Platform • Deterministic Safety Engine • iCall: 9152987821 | Vandrevala: 1860-2662-345 | NIMHANS: 080-46110007
       </footer>
     </div>
   );

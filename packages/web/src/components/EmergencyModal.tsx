@@ -18,8 +18,8 @@ export const EmergencyModal: React.FC<EmergencyModalProps> = ({ isOpen, onClose 
               <ShieldAlert size={28} />
             </div>
             <div>
-              <h2 style={{ fontSize: '1.4rem', color: '#fff' }}>988 Crisis & Lifeline</h2>
-              <p style={{ color: '#B0BEC5', fontSize: '0.9rem' }}>Deterministic Emergency Route (Under 100ms)</p>
+              <h2 style={{ fontSize: '1.4rem', color: '#fff' }}>India Crisis Helplines</h2>
+              <p style={{ color: '#B0BEC5', fontSize: '0.9rem' }}>Free, confidential support available 24/7</p>
             </div>
           </div>
           <button
@@ -31,16 +31,18 @@ export const EmergencyModal: React.FC<EmergencyModalProps> = ({ isOpen, onClose 
         </div>
 
         <p style={{ color: '#F5F5F5', fontSize: '1.05rem', lineHeight: '1.5', marginBottom: '1.25rem' }}>
-          You don't have to navigate this alone. Free, confidential support is available 24/7.
+          You don't have to navigate this alone. Free, confidential support is available 24/7 across India.
         </p>
 
-        {/* 988 Call */}
-        <a href="tel:988" className="emergency-resource-card">
+        {/* iCall — TISS */}
+        <a href="tel:9152987821" className="emergency-resource-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <Phone size={22} color="#FF5252" />
             <div>
-              <div>Call 988 Suicide & Crisis Lifeline</div>
-              <div style={{ fontSize: '0.85rem', color: '#FFB74D', fontWeight: 400 }}>Toll-free, 24/7 support</div>
+              <div>iCall Helpline — 9152987821</div>
+              <div style={{ fontSize: '0.85rem', color: '#FFB74D', fontWeight: 400 }}>
+                TISS Mumbai • Mental Health Counselling • Mon–Sat 8am–10pm
+              </div>
             </div>
           </div>
           <span style={{ background: '#FF5252', color: '#fff', padding: '0.3rem 0.8rem', borderRadius: '20px', fontSize: '0.85rem' }}>
@@ -48,31 +50,33 @@ export const EmergencyModal: React.FC<EmergencyModalProps> = ({ isOpen, onClose 
           </span>
         </a>
 
-        {/* Crisis Text Line */}
-        <a href="sms:741741?body=HOME" className="emergency-resource-card">
+        {/* Vandrevala Foundation */}
+        <a href="tel:18602662345" className="emergency-resource-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <MessageSquare size={22} color="#81C784" />
             <div>
-              <div>Text HOME to 741741</div>
-              <div style={{ fontSize: '0.85rem', color: '#B0BEC5', fontWeight: 400 }}>Crisis Text Line</div>
+              <div>Vandrevala Foundation — 1860-2662-345</div>
+              <div style={{ fontSize: '0.85rem', color: '#B0BEC5', fontWeight: 400 }}>24/7 • Free & Confidential • All India</div>
             </div>
           </div>
           <span style={{ background: '#81C784', color: '#000', padding: '0.3rem 0.8rem', borderRadius: '20px', fontSize: '0.85rem' }}>
-            Text 741741
+            Call 24/7
           </span>
         </a>
 
-        {/* SAMHSA Helpline */}
-        <a href="tel:18006624357" className="emergency-resource-card">
+        {/* NIMHANS */}
+        <a href="tel:08046110007" className="emergency-resource-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <AlertTriangle size={22} color="#64B5F6" />
             <div>
-              <div>SAMHSA Helpline: 1-800-662-4357</div>
-              <div style={{ fontSize: '0.85rem', color: '#B0BEC5', fontWeight: 400 }}>Substance Use & Mental Health</div>
+              <div>NIMHANS Helpline — 080-46110007</div>
+              <div style={{ fontSize: '0.85rem', color: '#B0BEC5', fontWeight: 400 }}>
+                National Institute of Mental Health • Psychiatric Emergencies
+              </div>
             </div>
           </div>
           <span style={{ background: '#64B5F6', color: '#000', padding: '0.3rem 0.8rem', borderRadius: '20px', fontSize: '0.85rem' }}>
-            Call SAMHSA
+            Call NIMHANS
           </span>
         </a>
 

@@ -62,11 +62,11 @@ export const CaregiverScreen: React.FC = () => {
 
   // Linked Patient Status Summary
   const [patientSummary, setPatientSummary] = useState({
-    name: 'Alex',
-    email: 'patient@recoveryconnect.ai',
-    goal: '90-Day SUD Recovery & Stability',
-    lastCheckIn: 'Today at 10:30 AM',
-    emergencyContact: 'Dr. Roberts (988)',
+    name: 'Linked Patient',
+    email: '',
+    goal: 'SUD Recovery & Stability',
+    lastCheckIn: 'Not yet checked in',
+    emergencyContact: 'iCall: 9152987821',
     status: 'Stable' as 'Stable' | 'High Risk' | 'Crisis',
   });
 
@@ -94,7 +94,7 @@ export const CaregiverScreen: React.FC = () => {
       setTimeout(() => {
         setVoiceState('processing');
         setTimeout(() => {
-          processSituation("They expressed an intense craving and want to leave to get substances right now.");
+          processSituation("They are experiencing an intense craving and showing signs of distress.");
         }, 1500);
       }, 3000);
       return;
