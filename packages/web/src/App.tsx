@@ -6,6 +6,7 @@ import { ResourcesScreen } from './components/ResourcesScreen';
 import { SafetyPlanScreen } from './components/SafetyPlanScreen';
 import { EmergencyModal } from './components/EmergencyModal';
 import { LandingPage } from './components/LandingPage';
+import { WelcomeModal } from './components/WelcomeModal';
 
 // ---- Session Persistence (Local-First Privacy) ----
 const SESSION_KEY = 'rc_session_v1';
@@ -30,6 +31,15 @@ export const App: React.FC = () => {
   const [activeView, setActiveView] = useState<ScreenView>(session.view);
   const [isLandingOpen, setIsLandingOpen] = useState<boolean>(session.isLanding ?? true);
   const [isEmergencyOpen, setIsEmergencyOpen] = useState(false);
+  const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
+    try { return localStorage.getItem('rc_logged_in') === 'true'; } catch { return false; }
+  });
+
+  const handleLogin = () => {
+    setIsLoggedIn(true);
+    try { localStorage.setItem('rc_logged_in', 'true'); } catch { /* ignore */ }
+  };
 
   // Persist active view and landing state
   useEffect(() => {
@@ -68,7 +78,7 @@ export const App: React.FC = () => {
   const renderScreen = () => {
     switch (activeView) {
       case 'individual': return <IndividualScreen />;
-      case 'caregiver': return <CaregiverScreen />;
+      case 'caregiver': return <CaregiverScreen isLoggedIn={isLoggedIn} />;
       case 'resources': return <ResourcesScreen />;
       case 'safety-plan': return <SafetyPlanScreen />;
     }
@@ -80,7 +90,7 @@ export const App: React.FC = () => {
         activeView={activeView}
         setActiveView={setActiveView}
         onOpenEmergency={() => setIsEmergencyOpen(true)}
-        onOpenWelcome={() => setIsLandingOpen(true)}
+        onOpenWelcome={() => setIsWelcomeOpen(true)}
       />
 
       <main className="main-content">
@@ -90,6 +100,14 @@ export const App: React.FC = () => {
       <footer style={{ textAlign: 'center', padding: '1.5rem', color: '#B0BEC5', fontSize: '0.85rem' }}>
         RecoveryConnect AI • Deterministic Safety Guardrails • Local-First Privacy Architecture • 988 Suicide &amp; Crisis Lifeline
       </footer>
+
+      <WelcomeModal
+        isOpen={isWelcomeOpen}
+        onClose={() => setIsWelcomeOpen(false)}
+        onSelectPersona={(view) => { setActiveView(view); setIsWelcomeOpen(false); }}
+        onOpenEmergency={() => setIsEmergencyOpen(true)}
+        onLogin={handleLogin}
+      />
 
       <EmergencyModal
         isOpen={isEmergencyOpen}

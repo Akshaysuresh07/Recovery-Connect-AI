@@ -16,8 +16,12 @@ class Settings(BaseSettings):
 
     # ---- Gemini AI ----
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
-    gemini_model: str = Field(default="gemini-flash-latest", alias="GEMINI_MODEL")
-    gemini_timeout_seconds: int = Field(default=5)
+    gemini_model: str = Field(default="gemini-flash-lite-latest", alias="GEMINI_MODEL")
+    gemini_fallback_models: str = Field(
+        default="gemini-flash-lite-latest,gemini-2.0-flash-lite,gemini-2.0-flash,gemini-flash-latest",
+        alias="GEMINI_FALLBACK_MODELS",
+    )
+    gemini_timeout_seconds: int = Field(default=10)
 
     # ---- Database ----
     database_url: str = Field(

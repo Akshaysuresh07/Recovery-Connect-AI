@@ -3,7 +3,7 @@ import {
   Mic, AlertTriangle, PhoneCall, Copy, Check, Volume2, VolumeX,
   UserPlus, Mail, Shield, Camera, Paperclip, Send, ChevronDown, ChevronUp,
   Activity, BookOpen, User, Flame, Zap, HeartPulse, AlertCircle, Sparkles,
-  HelpCircle, ArrowRight, Home
+  HelpCircle, ArrowRight, Home, Lock
 } from 'lucide-react';
 import { getSharedCareLog, addSharedCareLogEntry, CareLogEntry } from '../utils/sharedCareLog';
 
@@ -38,7 +38,7 @@ const QUICK_SITUATIONS = [
   { id: 'other', emoji: '➕', label: 'Other Situation', color: '#90A4AE', text: 'Describing a unique recovery situation requiring guidance.' },
 ];
 
-export const CaregiverScreen: React.FC = () => {
+export const CaregiverScreen: React.FC<{ isLoggedIn?: boolean }> = ({ isLoggedIn = false }) => {
   // Voice & Interaction State
   const [voiceState, setVoiceState] = useState<'idle' | 'listening' | 'processing'>('idle');
   const [voiceTranscript, setVoiceTranscript] = useState('');
@@ -664,7 +664,7 @@ export const CaregiverScreen: React.FC = () => {
             </button>
 
             <a
-              href="https://findtreatment.gov"
+              href="https://www.google.com/maps/search/de-addiction+centre+near+me"
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -674,29 +674,34 @@ export const CaregiverScreen: React.FC = () => {
               }}
             >
               <HeartPulse size={16} />
-              <span>🏥 Find Nearby Support</span>
+              <span>🏥 Find De-addiction Centre</span>
             </a>
           </div>
 
           {/* COLLAPSIBLE SHARED PATIENT HISTORY DRAWER */}
           <div style={{ background: 'rgba(18, 24, 38, 0.9)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '16px', overflow: 'hidden' }}>
             <button
-              onClick={() => setIsDrawerOpen(!isDrawerOpen)}
+              onClick={() => isLoggedIn && setIsDrawerOpen(!isDrawerOpen)}
               style={{
                 width: '100%', padding: '0.85rem 1.15rem', background: 'transparent', border: 'none',
-                color: '#FFF', fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer',
+                color: '#FFF', fontWeight: 700, fontSize: '0.95rem', cursor: isLoggedIn ? 'pointer' : 'default',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#81C784' }}>
                 <Activity size={18} />
-                <span>Patient History ({careLogs.length})</span>
+                <span>Patient History {isLoggedIn ? `(${careLogs.length})` : ''}</span>
               </div>
-              {isDrawerOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+              {isLoggedIn ? (
+                isDrawerOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />
+              ) : (
+                <Lock size={16} color="#90A4AE" />
+              )}
             </button>
 
-            {isDrawerOpen && (
-              <div style={{ padding: '0.85rem 1.15rem 1.15rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '350px', overflowY: 'auto' }}>
+            {isLoggedIn ? (
+              isDrawerOpen && (
+                <div style={{ padding: '0.85rem 1.15rem 1.15rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '350px', overflowY: 'auto' }}>
                 {careLogs.map((log) => (
                   <div key={log.id} style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: '12px', padding: '0.75rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.2rem' }}>
@@ -711,6 +716,22 @@ export const CaregiverScreen: React.FC = () => {
                     </p>
                   </div>
                 ))}
+                </div>
+              )
+            ) : (
+              /* Login gate — shown to guest users */
+              <div style={{ padding: '1rem 1.15rem', display: 'flex', alignItems: 'center', gap: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(255,183,77,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Lock size={18} color="#FFB74D" />
+                </div>
+                <div>
+                  <strong style={{ fontSize: '0.88rem', color: '#FFB74D', display: 'block' }}>
+                    Sign in to view Patient History
+                  </strong>
+                  <span style={{ fontSize: '0.78rem', color: '#90A4AE' }}>
+                    Session logs are only available to authenticated caregivers.
+                  </span>
+                </div>
               </div>
             )}
           </div>

@@ -7,6 +7,7 @@ interface WelcomeModalProps {
   onClose: () => void;
   onSelectPersona: (view: ScreenView) => void;
   onOpenEmergency: () => void;
+  onLogin?: () => void;
 }
 
 export const WelcomeModal: React.FC<WelcomeModalProps> = ({
@@ -14,6 +15,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   onClose,
   onSelectPersona,
   onOpenEmergency,
+  onLogin,
 }) => {
   const [authMode, setAuthMode] = useState<'landing' | 'signin' | 'signup'>('landing');
   const [userIdOrEmail, setUserIdOrEmail] = useState('');
@@ -39,6 +41,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
     }
 
     onSelectPersona(targetRole);
+    onLogin?.();
     onClose();
     setAuthMode('landing');
   };
