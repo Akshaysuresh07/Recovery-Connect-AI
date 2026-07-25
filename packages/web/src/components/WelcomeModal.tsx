@@ -307,7 +307,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                   boxShadow: '0 0 10px rgba(255,82,82,0.4)',
                 }}
               >
-                <PhoneCall size={13} /> 988 Lifeline
+                <PhoneCall size={13} /> iCall: 9152987821
               </button>
             </div>
           </div>

@@ -197,7 +197,7 @@ export const CaregiverScreen: React.FC = () => {
           { stepNumber: 2, title: 'Say exact words of support', action: 'Speak with empathy without judgment.', quote: '"I hear how strong this urge is right now. I care about you and your safety. Let\'s sit together for 5 minutes."', type: 'say' },
           { stepNumber: 3, title: 'Avoid confrontational triggers', action: 'Do not bring up past promises or express anger.', quote: '"Do NOT say: You promised you wouldn\'t do this again!"', type: 'avoid' },
           { stepNumber: 4, title: 'Monitor breathing and responsiveness', action: 'Check for physical signs of confusion, extreme drowsiness, or distress.', type: 'monitor' },
-          { stepNumber: 5, title: 'If symptoms escalate', action: 'If immediate danger or overdose is suspected, call 911 or 988 immediately.', type: 'emergency' },
+          { stepNumber: 5, title: 'If symptoms escalate', action: 'If immediate danger or overdose is suspected, call 112 / 108 or iCall (9152987821) immediately.', type: 'emergency' },
         ],
       };
 
@@ -261,7 +261,7 @@ export const CaregiverScreen: React.FC = () => {
       email: patientEmail.trim(),
       goal: 'Personalized Recovery Support Plan',
       lastCheckIn: 'Just Now',
-      emergencyContact: 'Caregiver / 988',
+      emergencyContact: 'iCall: 9152987821',
       status: 'Stable',
     });
 
@@ -610,7 +610,7 @@ export const CaregiverScreen: React.FC = () => {
             </div>
 
             <a
-              href="tel:911"
+              href="tel:112"
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 background: '#FF5252', color: '#FFF', padding: '0.85rem 1rem', borderRadius: '12px',
@@ -619,12 +619,12 @@ export const CaregiverScreen: React.FC = () => {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <PhoneCall size={18} />
-                <span>🚨 Call Emergency Services (911)</span>
+                <span>🚨 Call National Emergency (112 / 108)</span>
               </div>
             </a>
 
             <a
-              href="tel:988"
+              href="tel:9152987821"
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 background: 'rgba(255, 82, 82, 0.15)', border: '1px solid #FF5252', color: '#FFF',
@@ -633,7 +633,21 @@ export const CaregiverScreen: React.FC = () => {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <PhoneCall size={16} color="#FF5252" />
-                <span>📞 Call 988 Crisis Lifeline</span>
+                <span>📞 iCall Helpline: 9152987821</span>
+              </div>
+            </a>
+
+            <a
+              href="tel:18602662345"
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                background: 'rgba(129, 199, 132, 0.15)', border: '1px solid #81C784', color: '#FFF',
+                padding: '0.75rem 1rem', borderRadius: '12px', fontWeight: 700, textDecoration: 'none', fontSize: '0.9rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <PhoneCall size={16} color="#81C784" />
+                <span>📞 Vandrevala 24/7: 1860-2662-345</span>
               </div>
             </a>
 

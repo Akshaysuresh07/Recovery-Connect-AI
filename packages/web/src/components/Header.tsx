@@ -69,7 +69,7 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
       </div>
 
-      {/* Right Actions: Switch Role & 988 Lifeline */}
+      {/* Right Actions: Switch Role & India Crisis Helpline */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
         <button
           onClick={onOpenWelcome}
@@ -93,7 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
           aria-label="Activate Emergency Crisis Resources"
         >
           <PhoneCall size={16} />
-          <span>988 Crisis Help</span>
+          <span>iCall: 9152987821</span>
         </button>
       </div>
     </header>
