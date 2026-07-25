@@ -1,0 +1,19 @@
+{
+  "name": "recoveryconnect-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RecoveryConnect AI — Multi-modal GenAI Recovery & Prevention Platform",
+  "scripts": {
+    "dev:web": "npm --prefix packages/web run dev",
+    "dev:gateway": "npm --prefix packages/gateway run dev",
+    "build:web": "npm --prefix packages/web run build",
+    "build:gateway": "npm --prefix packages/gateway run build",
+    "test:gateway": "npm --prefix packages/gateway test",
+    "prisma:push": "npm --prefix packages/gateway run prisma:push",
+    "prisma:seed": "npm --prefix packages/gateway run prisma:seed",
+    "prisma:studio": "npm --prefix packages/gateway run prisma:studio"
+  },
+  "workspaces": [
+    "packages/*"
+  ]
+}

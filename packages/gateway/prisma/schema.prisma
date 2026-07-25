@@ -1,0 +1,96 @@
+// ===========================================
+// RecoveryConnect AI — Prisma Schema (Supabase & Postgres)
+// ===========================================
+// Defines data model for Users, Sessions, and Messages
+// supporting Supabase connection pooling & direct connection.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---- Enums ----
+
+enum UserRole {
+  INDIVIDUAL
+  CAREGIVER
+  GUEST
+}
+
+enum PersonaType {
+  INDIVIDUAL
+  CAREGIVER
+}
+
+enum SessionStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+  EMERGENCY
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+  EMERGENCY
+}
+
+enum SafetyFlag {
+  CLEAR
+  FLAGGED
+  BLOCKED
+  EMERGENCY
+}
+
+// ---- Models ----
+
+model User {
+  id           String    @id @default(uuid())
+  email        String?   @unique
+  role         UserRole  @default(GUEST)
+  displayName  String
+  consentGiven Boolean   @default(false)
+  consentDate  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+
+  @@map("users")
+}
+
+model Session {
+  id          String        @id @default(uuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  personaType PersonaType
+  status      SessionStatus @default(ACTIVE)
+  crisisLevel Int           @default(0) // 0-10 scale
+  startedAt   DateTime      @default(now())
+  endedAt     DateTime?
+  messages    Message[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("sessions")
+}
+
+model Message {
+  id         String      @id @default(uuid())
+  sessionId  String
+  session    Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role       MessageRole
+  content    String
+  safetyFlag SafetyFlag  @default(CLEAR)
+  latencyMs  Int?
+  createdAt  DateTime    @default(now())
+
+  @@index([sessionId])
+  @@index([createdAt])
+  @@map("messages")
+}

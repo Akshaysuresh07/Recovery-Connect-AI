@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "RecoveryConnect",
+    "slug": "recoveryconnect",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "recoveryconnect",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.recoveryconnect.app"
+    },
+    "android": {
+      "package": "com.recoveryconnect.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0A0F"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": ["expo-router"]
+  }
+}
