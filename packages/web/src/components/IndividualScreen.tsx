@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, Mic, Sparkles, HeartPulse, ShieldAlert, Clock, CheckCircle, Volume2, VolumeX, Activity, Users } from 'lucide-react';
+import { Send, Mic, Sparkles, HeartPulse, ShieldAlert, Clock, CheckCircle, Volume2, VolumeX, Activity, Users, Lock } from 'lucide-react';
 import { getSharedCareLog, addSharedCareLogEntry, CareLogEntry } from '../utils/sharedCareLog';
 
 interface Message {
@@ -11,7 +11,7 @@ interface Message {
   safetyStatus?: string;
 }
 
-export const IndividualScreen: React.FC = () => {
+export const IndividualScreen: React.FC<{ isLoggedIn?: boolean }> = ({ isLoggedIn = false }) => {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
@@ -192,8 +192,19 @@ export const IndividualScreen: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           <h2 style={{ fontSize: '1.25rem', color: '#81C784', fontWeight: 700 }}>Patient Support &amp; Grounding</h2>
-          <span style={{ background: 'rgba(129, 199, 132, 0.12)', border: '1px solid rgba(129, 199, 132, 0.3)', color: '#81C784', padding: '0.2rem 0.65rem', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
-            Connected Caregiver Active
+          <span style={{
+            background: isLoggedIn ? 'rgba(129, 199, 132, 0.12)' : 'rgba(255, 183, 77, 0.12)',
+            border: isLoggedIn ? '1px solid rgba(129, 199, 132, 0.3)' : '1px solid rgba(255, 183, 77, 0.3)',
+            color: isLoggedIn ? '#81C784' : '#FFB74D',
+            padding: '0.2rem 0.65rem',
+            borderRadius: '12px',
+            fontSize: '0.8rem',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.3rem',
+          }}>
+            {isLoggedIn ? '🟢 Connected Caregiver Active' : '🔒 Guest Mode (Sign in to Link Caregiver)'}
           </span>
         </div>
 
@@ -340,33 +351,56 @@ export const IndividualScreen: React.FC = () => {
 
         {/* Right Side: Caregiver Shared Support Log */}
         {showCaregiverLog && (
-          <div style={{ background: 'rgba(18, 24, 38, 0.9)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '16px', padding: '1rem', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-            <h3 style={{ fontSize: '1rem', color: '#64B5F6', fontWeight: 700, marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Users size={18} /> Caregiver Guidance &amp; Messages
-            </h3>
-            <p style={{ color: '#B0BEC5', fontSize: '0.8rem', marginBottom: '1rem', lineHeight: '1.4' }}>
-              Support messages and scripts sent by your connected caregiver.
-            </p>
+          isLoggedIn ? (
+            <div style={{ background: 'rgba(18, 24, 38, 0.9)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '16px', padding: '1rem', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+              <h3 style={{ fontSize: '1rem', color: '#64B5F6', fontWeight: 700, marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <Users size={18} /> Caregiver Guidance &amp; Messages ({careLogs.length})
+              </h3>
+              <p style={{ color: '#B0BEC5', fontSize: '0.8rem', marginBottom: '1rem', lineHeight: '1.4' }}>
+                Support messages and scripts sent by your connected caregiver.
+              </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {careLogs.map((log) => (
-                <div key={log.id} style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: '12px', padding: '0.75rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: log.senderRole === 'caregiver' ? '#64B5F6' : '#81C784' }}>
-                      {log.senderName}
-                    </span>
-                    <span style={{ fontSize: '0.72rem', color: '#90A4AE' }}>{log.timestamp}</span>
-                  </div>
-                  <strong style={{ display: 'block', fontSize: '0.88rem', color: '#FFF', marginBottom: '0.2rem' }}>
-                    {log.title}
-                  </strong>
-                  <p style={{ fontSize: '0.82rem', color: '#B0BEC5', lineHeight: '1.4' }}>
-                    {log.content.length > 140 ? `${log.content.slice(0, 140)}...` : log.content}
-                  </p>
+              {careLogs.length === 0 ? (
+                <p style={{ color: '#90A4AE', fontSize: '0.85rem', fontStyle: 'italic', padding: '0.5rem 0' }}>
+                  No messages sent yet. Caregiver scripts will appear here in real-time.
+                </p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                  {careLogs.map((log) => (
+                    <div key={log.id} style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: '12px', padding: '0.75rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: log.senderRole === 'caregiver' ? '#64B5F6' : '#81C784' }}>
+                          {log.senderName}
+                        </span>
+                        <span style={{ fontSize: '0.72rem', color: '#90A4AE' }}>{log.timestamp}</span>
+                      </div>
+                      <strong style={{ display: 'block', fontSize: '0.88rem', color: '#FFF', marginBottom: '0.2rem' }}>
+                        {log.title}
+                      </strong>
+                      <p style={{ fontSize: '0.82rem', color: '#B0BEC5', lineHeight: '1.4' }}>
+                        {log.content.length > 140 ? `${log.content.slice(0, 140)}...` : log.content}
+                      </p>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
-          </div>
+          ) : (
+            <div style={{ background: 'rgba(18, 24, 38, 0.95)', border: '1px solid rgba(255, 183, 77, 0.35)', borderRadius: '16px', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'rgba(255, 183, 77, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Lock size={22} color="#FFB74D" />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1.05rem', color: '#FFB74D', fontWeight: 700 }}>Sign In Required</h3>
+                  <p style={{ color: '#B0BEC5', fontSize: '0.82rem' }}>Caregiver messages are locked in guest mode.</p>
+                </div>
+              </div>
+              <p style={{ color: '#B0BEC5', fontSize: '0.88rem', lineHeight: '1.4' }}>
+                To receive real-time support scripts and messages from your connected caregiver, please sign in or create an account.
+              </p>
+            </div>
+          )
         )}
       </div>
     </div>

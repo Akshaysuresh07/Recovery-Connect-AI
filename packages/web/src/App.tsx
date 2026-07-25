@@ -77,7 +77,7 @@ export const App: React.FC = () => {
 
   const renderScreen = () => {
     switch (activeView) {
-      case 'individual': return <IndividualScreen />;
+      case 'individual': return <IndividualScreen isLoggedIn={isLoggedIn} />;
       case 'caregiver': return <CaregiverScreen isLoggedIn={isLoggedIn} />;
       case 'resources': return <ResourcesScreen />;
       case 'safety-plan': return <SafetyPlanScreen />;
