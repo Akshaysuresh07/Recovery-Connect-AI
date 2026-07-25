@@ -51,7 +51,6 @@ services:
   - type: web
     name: recoveryconnect-web
     env: static
-    plan: free
     rootDir: packages/web
     buildCommand: npm install && npm run build
     staticPublishPath: packages/web/dist
