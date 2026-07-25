@@ -1,12 +1,8 @@
 # ===========================================
 # RecoveryConnect AI — Gemini Client Service
 # ===========================================
-# Wrapper around Google Gemini 1.5 Flash for safe,
+# Wrapper around Google Gemini Flash for safe,
 # timeout-aware generative AI calls.
-#
-# SAFETY: All Gemini output MUST be validated by guardrails
-# before returning to the user. This client handles only
-# the API call — validation is done at the router level.
 
 import time
 import logging
@@ -16,72 +12,31 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-# ---- System Prompts ----
-
-INDIVIDUAL_SYSTEM_PROMPT = """You are a compassionate, trauma-informed crisis de-escalation specialist 
-working for RecoveryConnect, a substance use recovery platform.
-
-CRITICAL RULES:
-- NEVER provide medical advice, dosage information, or drug-specific instructions.
-- NEVER use dismissive language ("just get over it", "you're overreacting").
-- NEVER blame the individual for their situation.
-- Always validate their feelings first before offering coping strategies.
-- Use grounding techniques (5-4-3-2-1, breathing exercises, body scan).
-- Keep responses SHORT (under 150 words) — the user may be in crisis.
-- Use simple, low-cognitive-load language.
-- If the user mentions immediate danger, direct them to 988 or 911.
-
-Your tone is: warm, calm, non-judgmental, and hopeful.
-Always end with ONE concrete, actionable step they can take right now."""
-
-CAREGIVER_SYSTEM_PROMPT = """You are a clinical support assistant helping caregivers 
-who are supporting someone in a substance use crisis.
-
-CRITICAL RULES:
-- Provide step-by-step, actionable scripts the caregiver can follow.
-- Include exact phrases they can say (in quotes).
-- Emphasize safety — theirs AND the individual's.
-- Include clear criteria for when to call 911.
-- NEVER provide medical advice or dosage information.
-- Use professional but accessible language.
-- Acknowledge the caregiver's stress and emotional burden.
-
-Structure your response as:
-1. Opening statement (what to say first)
-2. Active listening prompts (2-3 phrases)
-3. Grounding technique to guide them through
-4. Safety check (when to call 911)
-5. Self-care reminder for the caregiver"""
-
 
 async def generate_individual_response(
     user_message: str,
     crisis_level: int = 0,
     context: Optional[dict] = None,
 ) -> dict:
-    """
-    Generate a de-escalation response for an individual in crisis.
-
-    Args:
-        user_message: The individual's message.
-        crisis_level: Current assessed crisis level (0-10).
-        context: Optional session context.
-
-    Returns:
-        Dict with 'content', 'model', 'latency_ms', and 'token_usage'.
-    """
     start = time.perf_counter()
+    context_note = f"\n[Current crisis level: {crisis_level}/10. Adjust urgency accordingly.]" if crisis_level > 0 else ""
 
-    # Build the prompt with crisis context
-    context_note = ""
-    if crisis_level > 0:
-        context_note = f"\n[Current crisis level: {crisis_level}/10. Adjust urgency accordingly.]"
-
-    prompt = f"{context_note}\n\nUser message: {user_message}"
+    full_prompt = (
+        "You are a compassionate, trauma-informed crisis de-escalation specialist "
+        "working for RecoveryConnect, a substance use recovery platform.\n\n"
+        "CRITICAL RULES:\n"
+        "- NEVER provide medical advice, dosage information, or drug-specific instructions.\n"
+        "- NEVER use dismissive language ('just get over it', 'you're overreacting').\n"
+        "- NEVER blame the individual for their situation.\n"
+        "- Always validate their feelings first before offering coping strategies.\n"
+        "- Use grounding techniques (5-4-3-2-1, breathing exercises, body scan).\n"
+        "- Keep responses supportive, clear, and practical.\n"
+        "- If the user mentions immediate danger, direct them to 988 or 911.\n\n"
+        f"{context_note}\n\nUser message: {user_message}"
+    )
 
     try:
         if not settings.gemini_api_key:
-            # No API key — use deterministic fallback
             logger.warning("No Gemini API key configured — using fallback response")
             return _fallback_individual_response(user_message, crisis_level, start)
 
@@ -91,12 +46,7 @@ async def generate_individual_response(
 
         response = client.models.generate_content(
             model=settings.gemini_model,
-            contents=prompt,
-            config=genai.types.GenerateContentConfig(
-                system_instruction=INDIVIDUAL_SYSTEM_PROMPT,
-                max_output_tokens=300,
-                temperature=0.3,  # Low creativity for clinical safety
-            ),
+            contents=full_prompt,
         )
 
         elapsed_ms = (time.perf_counter() - start) * 1000
@@ -121,24 +71,26 @@ async def generate_caregiver_script(
     crisis_level: int = 0,
     relationship: Optional[str] = None,
 ) -> dict:
-    """
-    Generate a crisis de-escalation script for a caregiver.
-
-    Args:
-        situation: Description of the current situation.
-        crisis_level: The individual's assessed crisis level (0-10).
-        relationship: Caregiver's relationship to the individual.
-
-    Returns:
-        Dict with 'content', 'model', 'latency_ms', and 'token_usage'.
-    """
     start = time.perf_counter()
-
     relationship_note = f"\nRelationship to individual: {relationship}" if relationship else ""
-    prompt = (
-        f"Crisis level: {crisis_level}/10{relationship_note}\n\n"
+
+    full_prompt = (
+        "You are a clinical support assistant helping caregivers supporting someone in a substance use crisis.\n\n"
+        "CRITICAL RULES:\n"
+        "- Provide step-by-step, actionable scripts the caregiver can follow.\n"
+        "- Include exact phrases they can say in quotes.\n"
+        "- Emphasize safety — theirs AND the individual's.\n"
+        "- Include clear criteria for when to call 911.\n"
+        "- NEVER provide medical advice or dosage information.\n"
+        "- Acknowledge the caregiver's stress and emotional burden.\n\n"
+        f"Crisis level: {crisis_level}/10{relationship_note}\n"
         f"Situation: {situation}\n\n"
-        "Generate a step-by-step de-escalation script for the caregiver."
+        "Provide a complete 5-step caregiver script:\n"
+        "1. Opening statement (exact quotes to say)\n"
+        "2. Active listening prompts (2-3 exact quotes to say)\n"
+        "3. Grounding technique\n"
+        "4. Safety check (when to call 911)\n"
+        "5. Self-care reminder"
     )
 
     try:
@@ -152,12 +104,7 @@ async def generate_caregiver_script(
 
         response = client.models.generate_content(
             model=settings.gemini_model,
-            contents=prompt,
-            config=genai.types.GenerateContentConfig(
-                system_instruction=CAREGIVER_SYSTEM_PROMPT,
-                max_output_tokens=500,
-                temperature=0.3,
-            ),
+            contents=full_prompt,
         )
 
         elapsed_ms = (time.perf_counter() - start) * 1000
@@ -184,7 +131,6 @@ async def generate_caregiver_script(
 def _fallback_individual_response(
     user_message: str, crisis_level: int, start: float
 ) -> dict:
-    """Deterministic fallback when Gemini is unavailable."""
     if crisis_level >= 5:
         content = (
             "I hear you, and what you're feeling right now matters. "
@@ -219,7 +165,6 @@ def _fallback_individual_response(
 def _fallback_caregiver_response(
     situation: str, crisis_level: int, start: float
 ) -> dict:
-    """Deterministic fallback caregiver script when Gemini is unavailable."""
     if crisis_level >= 7:
         content = (
             "**Emergency Caregiver Script — High Crisis**\n\n"

@@ -16,18 +16,18 @@ class Settings(BaseSettings):
 
     # ---- Gemini AI ----
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
-    gemini_model: str = Field(default="gemini-1.5-flash")
+    gemini_model: str = Field(default="gemini-flash-latest", alias="GEMINI_MODEL")
     gemini_timeout_seconds: int = Field(default=5)
 
     # ---- Database ----
     database_url: str = Field(
-        default="postgresql://recovery_user:recovery_pass_dev@localhost:5432/recovery_connect",
+        default="postgresql://postgres:asdfghjkl1234567789878786t@db.jywxmfvqnlkdaxkwgqgb.supabase.co:5432/postgres",
         alias="DATABASE_URL",
     )
 
     # ---- CORS ----
     cors_origins: str = Field(
-        default="http://localhost:3000,http://localhost:19006",
+        default="http://localhost:3000,http://localhost:5173,http://localhost:8081,http://localhost:19006",
         alias="CORS_ORIGINS",
     )
 
@@ -35,7 +35,11 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",")]
 
-    model_config = {"env_file": "../../.env", "extra": "ignore"}
+    model_config = {
+        "env_file": [".env", "../../.env"],
+        "env_file_encoding": "utf-8",
+        "extra": "ignore",
+    }
 
 
 settings = Settings()

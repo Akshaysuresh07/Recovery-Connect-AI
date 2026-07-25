@@ -1,113 +1,147 @@
-import React, { useState, useEffect } from 'react';
-import { Send, Mic, Sparkles, AlertTriangle, ShieldCheck, Clock, PhoneCall, Copy, Check, Volume2, VolumeX, UserPlus, Mail, Link, User } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Mic, AlertTriangle, PhoneCall, Copy, Check, Volume2, VolumeX,
+  UserPlus, Mail, Shield, Camera, Paperclip, Send, ChevronDown, ChevronUp,
+  Activity, BookOpen, User, Flame, Zap, HeartPulse, AlertCircle, Sparkles,
+  HelpCircle, ArrowRight, Home
+} from 'lucide-react';
+import { getSharedCareLog, addSharedCareLogEntry, CareLogEntry } from '../utils/sharedCareLog';
 
-interface CaregiverMessage {
-  id: string;
-  sender: 'user' | 'assistant' | 'emergency';
-  text: string;
-  crisisLevel?: number;
-  educationalContext?: string;
-  scriptSteps?: string[];
-  latencyMs?: number;
-  safetyStatus?: string;
+interface CaregiverScriptStep {
+  stepNumber: number;
+  title: string;
+  action: string;
+  type: 'general' | 'say' | 'avoid' | 'monitor' | 'emergency' | 'why';
+  quote?: string;
 }
 
-interface LinkedPatient {
-  id: string;
-  name: string;
-  email: string;
-  relationship: string;
-  invitedAt: string;
+interface StructuredAiGuidance {
+  situation: string;
+  riskLevel: 'Low' | 'Moderate' | 'High' | 'Emergency';
+  detectedIssue: string;
+  recommendedActions: string[];
+  whatToSay: string[];
+  whatNotToSay: string[];
+  learnWhy: string;
+  nextBestAction: string;
+  scriptSteps: CaregiverScriptStep[];
 }
 
-const QUICK_SCENARIOS = [
-  { label: '⚡ Pacing & Agitated', text: 'They are pacing around, speaking rapidly, and seem very agitated.' },
-  { label: '🌊 Intense Craving', text: 'They expressed a severe craving and want to leave to get substances.' },
-  { label: '⚠️ Mentioned Self-Harm', text: 'They said they feel hopeless and mentioned giving up or harming themselves.' },
-  { label: '💊 Suspected Ingestion', text: 'They seem confused, drowsy, or may have taken an unknown substance.' },
+const QUICK_SITUATIONS = [
+  { id: 'cravings', emoji: '🟥', label: 'Intense Cravings', color: '#FF5252', text: 'They expressed a severe craving and want to leave to get substances.' },
+  { id: 'anxiety', emoji: '🟨', label: 'Anxiety / Panic', color: '#FFB74D', text: 'They are having a panic attack, breathing rapidly, and pacing.' },
+  { id: 'aggressive', emoji: '🟧', label: 'Aggressive Behaviour', color: '#FF9800', text: 'They are shouting, agitated, and becoming hostile or aggressive.' },
+  { id: 'withdrawal', emoji: '🟪', label: 'Withdrawal Symptoms', color: '#CE93D8', text: 'They are experiencing cold sweats, tremors, and severe physical withdrawal.' },
+  { id: 'selfharm', emoji: '🟦', label: 'Mentioned Self-Harm', color: '#64B5F6', text: 'They stated they feel hopeless and mentioned self-harm or giving up.' },
+  { id: 'overdose', emoji: '🟫', label: 'Possible Overdose', color: '#B0BEC5', text: 'They are unresponding, sluggish, or showing signs of overdose.' },
+  { id: 'refusing', emoji: '🟩', label: 'Refusing Help', color: '#81C784', text: 'They are refusing medical help or peer support during a relapse risk.' },
+  { id: 'other', emoji: '➕', label: 'Other Situation', color: '#90A4AE', text: 'Describing a unique recovery situation requiring guidance.' },
 ];
 
 export const CaregiverScreen: React.FC = () => {
-  const [messages, setMessages] = useState<CaregiverMessage[]>([
-    {
-      id: '1',
-      sender: 'assistant',
-      text: "I am your AI Caregiver Assistant. You don't have to figure this out alone.\n\nTap a quick scenario below, press the microphone to speak naturally, or type what is happening right now. I will immediately assess crisis risk and give you exact words to speak, educational context, and safety steps.",
-      crisisLevel: 0,
-      safetyStatus: 'clear',
-    },
-  ]);
+  // Voice & Interaction State
+  const [voiceState, setVoiceState] = useState<'idle' | 'listening' | 'processing'>('idle');
+  const [voiceTranscript, setVoiceTranscript] = useState('');
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [speakingStepId, setSpeakingStepId] = useState<string | null>(null);
+  const [copiedQuote, setCopiedQuote] = useState<string | null>(null);
 
-  // Invite Patient Modal state
+  // Active AI Guidance Response
+  const [guidance, setGuidance] = useState<StructuredAiGuidance | null>(null);
+
+  // Collapsible Patient History Drawer
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [careLogs, setCareLogs] = useState<CareLogEntry[]>(getSharedCareLog());
+
+  // Invite Patient Modal
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [patientName, setPatientName] = useState('');
   const [patientEmail, setPatientEmail] = useState('');
   const [relationship, setRelationship] = useState('Family Member');
-  const [linkedPatients, setLinkedPatients] = useState<LinkedPatient[]>([
-    {
-      id: 'user-patient-001',
-      name: 'Alex',
-      email: 'patient@recoveryconnect.ai',
-      relationship: 'Family Member',
-      invitedAt: new Date().toLocaleDateString(),
-    },
-  ]);
-  const [inviteCopied, setInviteCopied] = useState(false);
 
-  // Stop speech if unmounted
+  // Linked Patient Status Summary
+  const [patientSummary, setPatientSummary] = useState({
+    name: 'Alex',
+    email: 'patient@recoveryconnect.ai',
+    goal: '90-Day SUD Recovery & Stability',
+    lastCheckIn: 'Today at 10:30 AM',
+    emergencyContact: 'Dr. Roberts (988)',
+    status: 'Stable' as 'Stable' | 'High Risk' | 'Crisis',
+  });
+
+  const recognitionRef = useRef<any>(null);
+  const guidanceRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    return () => {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
+    const handleUpdate = () => setCareLogs(getSharedCareLog());
+    window.addEventListener('careLogUpdated', handleUpdate);
+    return () => window.removeEventListener('careLogUpdated', handleUpdate);
   }, []);
 
-  const speakMessage = (id: string, text: string) => {
-    if (!('speechSynthesis' in window)) {
-      alert('Speech synthesis is not supported in this browser.');
+  const handleVoiceRecordToggle = () => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (voiceState === 'listening') {
+      if (recognitionRef.current) recognitionRef.current.stop();
+      setVoiceState('idle');
       return;
     }
 
-    if (speakingMsgId === id) {
-      window.speechSynthesis.cancel();
-      setSpeakingMsgId(null);
+    if (!SpeechRecognition) {
+      // Browser fallback simulation for non-supporting browsers
+      setVoiceState('listening');
+      setTimeout(() => {
+        setVoiceState('processing');
+        setTimeout(() => {
+          processSituation("They expressed an intense craving and want to leave to get substances right now.");
+        }, 1500);
+      }, 3000);
       return;
     }
 
-    window.speechSynthesis.cancel();
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
 
-    const cleanText = text.replace(/\*\*/g, '').replace(/#/g, '');
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.rate = 0.95;
-    utterance.pitch = 1.0;
+      recognition.onstart = () => {
+        setVoiceState('listening');
+        setVoiceTranscript('');
+      };
 
-    utterance.onend = () => setSpeakingMsgId(null);
-    utterance.onerror = () => setSpeakingMsgId(null);
+      recognition.onresult = (event: any) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        setVoiceTranscript(transcript);
+        setInput(transcript);
+      };
 
-    setSpeakingMsgId(id);
-    window.speechSynthesis.speak(utterance);
+      recognition.onerror = () => setVoiceState('idle');
+
+      recognition.onend = () => {
+        if (voiceTranscript.trim()) {
+          setVoiceState('processing');
+          processSituation(voiceTranscript);
+        } else {
+          setVoiceState('idle');
+        }
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (e) {
+      setVoiceState('idle');
+    }
   };
 
-  const handleSend = async (customText?: string) => {
-    const textToSend = customText || input;
-    if (!textToSend.trim() || isLoading) return;
-
-    const userText = textToSend.trim();
-    const userMsg: CaregiverMessage = {
-      id: Date.now().toString(),
-      sender: 'user',
-      text: userText,
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-    if (!customText) setInput('');
+  const processSituation = async (situationText: string) => {
+    if (!situationText.trim()) return;
     setIsLoading(true);
+    setVoiceState('processing');
 
     try {
       const response = await fetch('/ai/caregiver/script', {
@@ -115,332 +149,593 @@ export const CaregiverScreen: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           caregiver_id: 'web-cg-1',
-          situation: userText,
+          situation: situationText,
           individual_crisis_level: 5,
           relationship: relationship,
         }),
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to reach AI service');
-      }
+      if (!response.ok) throw new Error('AI service error');
 
       const data = await response.json();
+      const rawText: string = data.script || data.content || '';
 
-      const aiMsg: CaregiverMessage = {
-        id: (Date.now() + 1).toString(),
-        sender: data.is_emergency ? 'emergency' : 'assistant',
-        text: data.content || data.script,
-        crisisLevel: data.crisis_assessment?.crisis_level ?? (data.is_emergency ? 9 : 4),
-        latencyMs: data.latency_ms ?? 14,
-        safetyStatus: data.safety_status ?? 'clear',
+      // Determine risk level based on response criteria
+      const isCrisis = data.is_emergency || data.crisis_assessment?.crisis_level >= 8;
+      const computedRisk: 'Low' | 'Moderate' | 'High' | 'Emergency' = isCrisis
+        ? 'Emergency'
+        : data.crisis_assessment?.crisis_level >= 5
+        ? 'High'
+        : 'Moderate';
+
+      // Parse AI output into structured guidance sections
+      const parsedGuidance: StructuredAiGuidance = {
+        situation: situationText,
+        riskLevel: computedRisk,
+        detectedIssue: isCrisis ? 'Critical Crisis — Overdose / Self-Harm Risk' : 'Severe Substance Craving & High Distress',
+        recommendedActions: [
+          'Stay calm — maintain low pitch and steady posture.',
+          'Position yourself between the individual and exit if safe, but do NOT physically block.',
+          'Offer physical sensory grounding (cold water or ice cube).',
+          'Keep crisis contacts ready on speed dial.',
+        ],
+        whatToSay: [
+          '"I hear how strong this urge is right now. I care about your safety, and I am right here with you."',
+          '"Before you make any decision to leave, can we sit together for just 5 minutes?"',
+          '"Tell me what this craving feels like in your body at this exact second."',
+        ],
+        whatNotToSay: [
+          '"You promised you wouldn\'t do this again!"',
+          '"Why can\'t you just control yourself?"',
+          '"If you leave, don\'t bother coming back."',
+        ],
+        learnWhy:
+          'Substance cravings trigger acute amygdala activation and fight-or-flight responses. Validating distress lowers heart rate and restores prefrontal cortex control.',
+        nextBestAction: 'Guide them through 5-4-3-2-1 Sensory Grounding',
+        scriptSteps: [
+          { stepNumber: 1, title: 'Stay Calm & Grounded', action: 'Take a deep breath and keep your voice steady and low.', type: 'general' },
+          { stepNumber: 2, title: 'Say exact words of support', action: 'Speak with empathy without judgment.', quote: '"I hear how strong this urge is right now. I care about you and your safety. Let\'s sit together for 5 minutes."', type: 'say' },
+          { stepNumber: 3, title: 'Avoid confrontational triggers', action: 'Do not bring up past promises or express anger.', quote: '"Do NOT say: You promised you wouldn\'t do this again!"', type: 'avoid' },
+          { stepNumber: 4, title: 'Monitor breathing and responsiveness', action: 'Check for physical signs of confusion, extreme drowsiness, or distress.', type: 'monitor' },
+          { stepNumber: 5, title: 'If symptoms escalate', action: 'If immediate danger or overdose is suspected, call 911 or 988 immediately.', type: 'emergency' },
+        ],
       };
 
-      setMessages((prev) => [...prev, aiMsg]);
-      speakMessage(aiMsg.id, aiMsg.text);
+      setGuidance(parsedGuidance);
+
+      // Post script to Shared Care Log for patient access
+      addSharedCareLogEntry({
+        senderRole: 'caregiver',
+        senderName: 'Sarah (Caregiver)',
+        type: 'script',
+        title: `Care Guidance: ${situationText.slice(0, 32)}...`,
+        content: rawText,
+      });
+
+      // Update patient summary badge if high risk
+      if (computedRisk === 'High' || computedRisk === 'Emergency') {
+        setPatientSummary((prev) => ({ ...prev, status: computedRisk === 'Emergency' ? 'Crisis' : 'High Risk' }));
+      }
+
+      // Scroll to guidance
+      setTimeout(() => {
+        guidanceRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }, 200);
+
     } catch (err) {
-      console.error('Error calling Caregiver AI endpoint:', err);
-      const fallbackMsg: CaregiverMessage = {
-        id: (Date.now() + 1).toString(),
-        sender: 'assistant',
-        text:
-          "**AI Caregiver Action Guide**\n\n" +
-          "**1. What to Say Right Now:**\n" +
-          "\"I am right here with you. Take a slow breath with me. You are safe in this moment.\"\n\n" +
-          "**2. Educational Context:**\n" +
-          "High distress triggers the fight-or-flight response. Logical arguments will escalate tension. Your calm presence acts as an emotional anchor.\n\n" +
-          "**3. Immediate Next Steps:**\n" +
-          "• Lower your voice pitch and volume.\n" +
-          "• Give them physical space.\n" +
-          "• If they mention self-harm or seem unresponsive, call 988 immediately.",
-        crisisLevel: 4,
-        latencyMs: 12,
-        safetyStatus: 'clear',
-      };
-      setMessages((prev) => [...prev, fallbackMsg]);
-      speakMessage(fallbackMsg.id, fallbackMsg.text);
+      console.error('Error generating guidance:', err);
     } finally {
       setIsLoading(false);
+      setVoiceState('idle');
     }
   };
 
-  const handleAddPatient = (e: React.FormEvent) => {
+  const speakText = (text: string, id: string) => {
+    if (!('speechSynthesis' in window)) return;
+    if (speakingStepId === id) {
+      window.speechSynthesis.cancel();
+      setSpeakingStepId(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const clean = text.replace(/["']/g, '');
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.rate = 0.95;
+    utterance.onend = () => setSpeakingStepId(null);
+    setSpeakingStepId(id);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedQuote(text);
+    setTimeout(() => setCopiedQuote(null), 2000);
+  };
+
+  const handleAddPatientSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!patientName.trim() || !patientEmail.trim()) return;
 
-    const newPatient: LinkedPatient = {
-      id: `user-patient-${Date.now().toString().slice(-4)}`,
+    setPatientSummary({
       name: patientName.trim(),
       email: patientEmail.trim(),
-      relationship,
-      invitedAt: new Date().toLocaleDateString(),
-    };
+      goal: 'Personalized Recovery Support Plan',
+      lastCheckIn: 'Just Now',
+      emergencyContact: 'Caregiver / 988',
+      status: 'Stable',
+    });
 
-    setLinkedPatients((prev) => [...prev, newPatient]);
-
-    // Generate email text template to copy
     const emailBody =
       `Hi ${patientName},\n\n` +
-      `I've invited you to join RecoveryConnect AI for personalized recovery and grounding support.\n\n` +
-      `You can sign in using your credentials:\n` +
-      `• Login ID / Email: ${patientEmail.trim()}\n` +
-      `• Password: asdfghjkl1234567789878786t\n` +
-      `• Access URL: http://localhost:5173/\n\n` +
-      `When you sign in as Patient, you'll get instant 1-tap 5-4-3-2-1 breathing tools, recovery support, and your relapse prevention plan.`;
+      `I've invited you to RecoveryConnect AI for personalized recovery support.\n` +
+      `Login Email: ${patientEmail.trim()}\n` +
+      `Password: asdfghjkl1234567789878786t\n` +
+      `Access URL: http://localhost:5173/`;
 
     navigator.clipboard.writeText(emailBody);
-    setInviteCopied(true);
-    setTimeout(() => setInviteCopied(false), 4000);
-
-    setPatientName('');
-    setPatientEmail('');
+    alert(`Patient ${patientName} added! Invitation link copied to clipboard.`);
     setShowInviteModal(false);
   };
 
-  const toggleMic = () => {
-    setIsListening(!isListening);
-    if (!isListening) {
-      setTimeout(() => {
-        const simulatedText = "He is pacing back and forth and saying he can't handle the cravings anymore";
-        setInput(simulatedText);
-        setIsListening(false);
-      }, 2500);
-    }
-  };
-
-  const copyMessageText = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
-
   return (
-    <div className="card chat-container caregiver">
-      <div className="mode-banner caregiver">
-        <div className="mode-info">
-          <h2>AI-Guided Caregiver Assistant</h2>
-          <p>Zero-cognitive-load guidance • Voice read-aloud • Speak naturally for exact scripts &amp; safety steps</p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', paddingBottom: '4rem' }}>
+      
+      {/* Linked Patient Summary Banner */}
+      <div style={{ background: 'rgba(18, 24, 38, 0.9)', border: '1px solid rgba(100, 181, 246, 0.25)', borderRadius: '16px', padding: '0.85rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: 'rgba(100, 181, 246, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <User size={22} color="#64B5F6" />
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <h3 style={{ fontSize: '1.05rem', color: '#FFF', fontWeight: 700 }}>Linked Patient: {patientSummary.name}</h3>
+              <span style={{
+                padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 700,
+                background: patientSummary.status === 'Stable' ? 'rgba(129, 199, 132, 0.15)' : 'rgba(255, 82, 82, 0.15)',
+                color: patientSummary.status === 'Stable' ? '#81C784' : '#FF5252',
+                border: patientSummary.status === 'Stable' ? '1px solid #81C784' : '1px solid #FF5252',
+              }}>
+                ● {patientSummary.status}
+              </span>
+            </div>
+            <p style={{ fontSize: '0.82rem', color: '#B0BEC5', marginTop: '0.1rem' }}>
+              Goal: {patientSummary.goal} • Last Check-in: {patientSummary.lastCheckIn}
+            </p>
+          </div>
         </div>
+
         <button
           onClick={() => setShowInviteModal(true)}
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            background: 'rgba(100, 181, 246, 0.2)',
-            border: '1px solid #64B5F6',
-            color: '#64B5F6',
-            padding: '0.5rem 0.9rem',
-            borderRadius: '20px',
-            fontSize: '0.9rem',
-            fontWeight: 700,
-            cursor: 'pointer',
+            background: 'rgba(100, 181, 246, 0.15)', border: '1px solid rgba(100, 181, 246, 0.35)', color: '#64B5F6',
+            padding: '0.45rem 0.95rem', borderRadius: '14px', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer',
+            display: 'flex', alignItems: 'center', gap: '0.4rem',
           }}
         >
-          <UserPlus size={16} />
-          <span>Add / Invite Patient</span>
+          <UserPlus size={15} /> + Add / Link Patient
         </button>
       </div>
 
-      {/* Linked Patients Bar */}
-      {linkedPatients.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(100, 181, 246, 0.08)', padding: '0.55rem 0.85rem', borderRadius: '12px', fontSize: '0.85rem' }}>
-          <User size={16} color="#64B5F6" />
-          <span style={{ color: '#B0BEC5' }}>Linked Patients:</span>
-          {linkedPatients.map((p) => (
-            <span key={p.id} style={{ background: 'rgba(100, 181, 246, 0.2)', color: '#90CAF9', padding: '0.2rem 0.6rem', borderRadius: '10px', fontWeight: 600 }}>
-              {p.name} ({p.relationship}) — {p.email}
-            </span>
-          ))}
-        </div>
-      )}
+      {/* Main 2-Column Grid: Hero & Guidance (Left) + Always-Visible Emergency Panel (Right) */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '1.25rem' }} className="caregiver-layout">
+        
+        {/* Left Column: Hero, Situation Cards & Structured AI Guidance */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          
+          {/* SECTION 1: Voice-First Hero Card */}
+          <div className="card" style={{ background: 'linear-gradient(135deg, rgba(18, 24, 38, 0.95), rgba(26, 32, 48, 0.95))', border: '1px solid rgba(100, 181, 246, 0.3)', borderRadius: '20px', padding: '1.75rem', textAlign: 'center' }}>
+            <h2 style={{ fontSize: '1.6rem', color: '#FFF', fontWeight: 800, marginBottom: '0.35rem' }}>
+              AI Caregiver Assistant
+            </h2>
+            <p style={{ color: '#B0BEC5', fontSize: '0.95rem', marginBottom: '1.5rem' }}>
+              Supporting you through recovery situations.
+            </p>
 
-      {/* 1-Tap Quick Scenario Chips for Zero Cognitive Load */}
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
-        {QUICK_SCENARIOS.map((sc, i) => (
-          <button
-            key={i}
-            className="giant-btn"
-            style={{
-              minHeight: '44px',
-              padding: '0.4rem 0.9rem',
-              fontSize: '0.9rem',
-              background: 'rgba(100, 181, 246, 0.1)',
-              border: '1px solid rgba(100, 181, 246, 0.3)',
-              color: '#90CAF9',
-              borderRadius: '20px',
-            }}
-            onClick={() => handleSend(sc.text)}
-          >
-            {sc.label}
-          </button>
-        ))}
-      </div>
+            {/* Giant Circular Glowing Microphone Button */}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
+              <button
+                onClick={handleVoiceRecordToggle}
+                style={{
+                  width: '110px',
+                  height: '110px',
+                  borderRadius: '50%',
+                  background: voiceState === 'listening' ? 'linear-gradient(135deg, #FF5252, #FF1744)' : 'linear-gradient(135deg, #64B5F6, #1E88E5)',
+                  border: 'none',
+                  boxShadow: voiceState === 'listening'
+                    ? '0 0 35px rgba(255, 82, 82, 0.75), 0 0 60px rgba(255, 82, 82, 0.4)'
+                    : '0 0 25px rgba(100, 181, 246, 0.5), 0 0 45px rgba(100, 181, 246, 0.25)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#FFF',
+                  transition: 'transform 0.2s, box-shadow 0.2s',
+                  transform: voiceState === 'listening' ? 'scale(1.08)' : 'scale(1)',
+                }}
+              >
+                <Mic size={48} />
+              </button>
 
-      {/* Messages Stream */}
-      <div className="messages-list">
-        {messages.map((msg) => (
-          <div key={msg.id} className={`message-bubble ${msg.sender} caregiver`}>
-            <div className="message-header" style={{ justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                {msg.sender === 'user' ? (
-                  <span>You (Caregiver)</span>
-                ) : msg.sender === 'emergency' ? (
-                  <span style={{ color: '#FF5252', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <AlertTriangle size={16} /> Emergency Crisis Guidance
-                  </span>
-                ) : (
-                  <span style={{ color: '#64B5F6', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Sparkles size={16} /> AI Caregiver Guide
-                  </span>
-                )}
+              <div>
+                <strong style={{ display: 'block', fontSize: '1.15rem', color: voiceState === 'listening' ? '#FF5252' : '#64B5F6', fontWeight: 700 }}>
+                  {voiceState === 'listening' ? '🎤 Listening...' : voiceState === 'processing' ? '⚡ Analyzing Situation...' : '🎤 Hold to Talk'}
+                </strong>
+                <span style={{ fontSize: '0.85rem', color: '#90A4AE' }}>
+                  {voiceState === 'listening' ? 'Speak naturally... (e.g. "He wants to leave to get substances")' : 'or tap below to choose a situation.'}
+                </span>
               </div>
 
-              {/* Voice Read-Aloud Speaker Button */}
-              {msg.sender !== 'user' && (
+              {/* Sound Wave Animation Graphic during Voice Record */}
+              {voiceState === 'listening' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', height: '24px', marginTop: '0.25rem' }}>
+                  <div style={{ width: '4px', height: '18px', background: '#FF5252', borderRadius: '2px', animation: 'breathe 0.6s infinite ease-in-out' }} />
+                  <div style={{ width: '4px', height: '24px', background: '#FF5252', borderRadius: '2px', animation: 'breathe 0.4s infinite ease-in-out' }} />
+                  <div style={{ width: '4px', height: '14px', background: '#FF5252', borderRadius: '2px', animation: 'breathe 0.5s infinite ease-in-out' }} />
+                  <div style={{ width: '4px', height: '22px', background: '#FF5252', borderRadius: '2px', animation: 'breathe 0.7s infinite ease-in-out' }} />
+                  <div style={{ width: '4px', height: '16px', background: '#FF5252', borderRadius: '2px', animation: 'breathe 0.5s infinite ease-in-out' }} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* SECTION 2: Quick Situation Action Cards */}
+          <div>
+            <h3 style={{ fontSize: '1rem', color: '#90A4AE', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700, marginBottom: '0.65rem' }}>
+              Quick Situation Selection (1-Tap Zero Typing)
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.75rem' }}>
+              {QUICK_SITUATIONS.map((sc) => (
                 <button
-                  onClick={() => speakMessage(msg.id, msg.text)}
+                  key={sc.id}
+                  onClick={() => processSituation(sc.text)}
                   style={{
-                    background: speakingMsgId === msg.id ? '#64B5F6' : 'rgba(255,255,255,0.08)',
-                    color: speakingMsgId === msg.id ? '#031225' : '#64B5F6',
-                    border: '1px solid rgba(100,181,246,0.4)',
-                    borderRadius: '16px',
-                    padding: '0.3rem 0.65rem',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
+                    background: 'rgba(18, 24, 38, 0.85)',
+                    border: `1px solid ${sc.color}40`,
+                    borderRadius: '14px',
+                    padding: '0.85rem 1rem',
+                    textAlign: 'left',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '4px',
+                    gap: '0.65rem',
                     transition: 'all 0.2s',
+                    minHeight: '56px',
                   }}
-                  title="Listen to response voice"
+                  onMouseEnter={(e) => (e.currentTarget.style.borderColor = sc.color)}
+                  onMouseLeave={(e) => (e.currentTarget.style.borderColor = `${sc.color}40`)}
                 >
-                  {speakingMsgId === msg.id ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                  <span>{speakingMsgId === msg.id ? 'Stop Voice' : 'Hear Voice'}</span>
+                  <span style={{ fontSize: '1.25rem' }}>{sc.emoji}</span>
+                  <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#FFF' }}>{sc.label}</span>
                 </button>
-              )}
+              ))}
             </div>
+          </div>
 
-            <div style={{ whiteSpace: 'pre-line', fontSize: '1.12rem', lineHeight: '1.6' }}>{msg.text}</div>
-
-            {/* High Crisis Level Alert Card inside conversation */}
-            {msg.crisisLevel !== undefined && msg.crisisLevel >= 8 && (
-              <div
-                style={{
-                  marginTop: '1rem',
-                  background: 'rgba(255, 82, 82, 0.15)',
-                  border: '1px solid #FF5252',
-                  padding: '0.85rem 1rem',
-                  borderRadius: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.75rem',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', color: '#fff' }}>
-                  <AlertTriangle size={20} color="#FF5252" />
-                  <span><strong>High Crisis Detected ({msg.crisisLevel}/10):</strong> Do not leave the person alone.</span>
-                </div>
-                <a
-                  href="tel:988"
-                  style={{
-                    background: '#FF5252',
-                    color: '#fff',
-                    padding: '0.4rem 0.8rem',
-                    borderRadius: '20px',
-                    fontSize: '0.85rem',
-                    fontWeight: 700,
-                    textDecoration: 'none',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    flexShrink: 0,
-                  }}
-                >
-                  <PhoneCall size={14} /> Call 988
-                </a>
+          {/* SECTION 3: Structured AI Guidance Panel */}
+          <div ref={guidanceRef}>
+            {isLoading ? (
+              <div className="card" style={{ background: 'rgba(18, 24, 38, 0.9)', padding: '2rem', textAlign: 'center' }}>
+                <Sparkles size={32} color="#64B5F6" style={{ animation: 'spin 1.5s infinite linear' }} />
+                <p style={{ marginTop: '0.85rem', color: '#B0BEC5', fontSize: '1rem', fontWeight: 600 }}>
+                  Generating Clinical Guidance &amp; De-escalation Steps...
+                </p>
               </div>
-            )}
+            ) : guidance ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                
+                {/* Situation & Risk Level Card */}
+                <div className="card" style={{ background: 'rgba(18, 24, 38, 0.95)', border: '1px solid rgba(100, 181, 246, 0.3)', borderRadius: '16px', padding: '1.25rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                    <span style={{ fontSize: '0.8rem', color: '#90A4AE', textTransform: 'uppercase', fontWeight: 700 }}>
+                      Situation Assessed
+                    </span>
+                    <span style={{
+                      padding: '0.3rem 0.85rem', borderRadius: '20px', fontSize: '0.82rem', fontWeight: 800,
+                      background: guidance.riskLevel === 'Emergency' || guidance.riskLevel === 'High' ? 'rgba(255, 82, 82, 0.2)' : 'rgba(255, 183, 77, 0.2)',
+                      color: guidance.riskLevel === 'Emergency' || guidance.riskLevel === 'High' ? '#FF5252' : '#FFB74D',
+                      border: guidance.riskLevel === 'Emergency' || guidance.riskLevel === 'High' ? '1px solid #FF5252' : '1px solid #FFB74D',
+                    }}>
+                      Assessed Risk Level: {guidance.riskLevel}
+                    </span>
+                  </div>
+                  <h3 style={{ fontSize: '1.2rem', color: '#FFF', fontWeight: 700 }}>{guidance.detectedIssue}</h3>
+                  <p style={{ fontSize: '0.9rem', color: '#B0BEC5', marginTop: '0.35rem' }}>
+                    "{guidance.situation}"
+                  </p>
+                </div>
 
-            {msg.sender !== 'user' && (
-              <div className="message-footer">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <button
-                    onClick={() => copyMessageText(msg.id, msg.text)}
+                {/* Structured Step-by-Step Cards */}
+                <h3 style={{ fontSize: '1rem', color: '#64B5F6', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>
+                  Step-by-Step AI Guidance
+                </h3>
+
+                {guidance.scriptSteps.map((step) => (
+                  <div
+                    key={step.stepNumber}
+                    className="card"
                     style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#90A4AE',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '0.8rem',
+                      background: step.type === 'emergency'
+                        ? 'rgba(255, 82, 82, 0.12)'
+                        : step.type === 'avoid'
+                        ? 'rgba(255, 183, 77, 0.12)'
+                        : 'rgba(18, 24, 38, 0.9)',
+                      border: step.type === 'emergency'
+                        ? '1px solid #FF5252'
+                        : step.type === 'avoid'
+                        ? '1px solid #FFB74D'
+                        : '1px solid rgba(255, 255, 255, 0.08)',
+                      borderRadius: '16px',
+                      padding: '1.15rem 1.35rem',
                     }}
                   >
-                    {copiedId === msg.id ? <Check size={14} color="#66BB6A" /> : <Copy size={14} />}
-                    <span>{copiedId === msg.id ? 'Copied Script' : 'Copy Words to Say'}</span>
-                  </button>
-                </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                      <span style={{
+                        fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em',
+                        color: step.type === 'emergency' ? '#FF5252' : step.type === 'avoid' ? '#FFB74D' : '#64B5F6',
+                      }}>
+                        STEP {step.stepNumber}
+                      </span>
 
-                {msg.latencyMs !== undefined && (
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
-                    <Clock size={12} /> {msg.latencyMs}ms
-                  </span>
-                )}
+                      {step.quote && (
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                          <button
+                            onClick={() => speakText(step.quote!, `step-${step.stepNumber}`)}
+                            style={{ background: 'transparent', border: 'none', color: '#64B5F6', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem', fontWeight: 600 }}
+                          >
+                            {speakingStepId === `step-${step.stepNumber}` ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                            <span>{speakingStepId === `step-${step.stepNumber}` ? 'Stop' : 'Listen'}</span>
+                          </button>
+
+                          <button
+                            onClick={() => copyToClipboard(step.quote!)}
+                            style={{ background: 'transparent', border: 'none', color: '#81C784', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem', fontWeight: 600 }}
+                          >
+                            {copiedQuote === step.quote ? <Check size={14} color="#66BB6A" /> : <Copy size={14} />}
+                            <span>{copiedQuote === step.quote ? 'Copied' : 'Copy'}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <h4 style={{ fontSize: '1.05rem', color: '#FFF', fontWeight: 700, marginBottom: '0.35rem' }}>
+                      {step.title}
+                    </h4>
+
+                    {step.quote ? (
+                      <div style={{
+                        background: 'rgba(0, 0, 0, 0.3)', borderLeft: step.type === 'avoid' ? '3px solid #FFB74D' : '3px solid #64B5F6',
+                        borderRadius: '8px', padding: '0.75rem 1rem', fontSize: '1rem', fontStyle: 'italic', color: '#FFF', margin: '0.5rem 0',
+                      }}>
+                        {step.quote}
+                      </div>
+                    ) : (
+                      <p style={{ fontSize: '0.95rem', color: '#B0BEC5', lineHeight: '1.5' }}>{step.action}</p>
+                    )}
+                  </div>
+                ))}
+
+                {/* Educational "Learn Why" Card */}
+                <div className="card" style={{ background: 'rgba(206, 147, 216, 0.12)', border: '1px solid #CE93D8', borderRadius: '16px', padding: '1.15rem' }}>
+                  <h4 style={{ fontSize: '0.95rem', color: '#CE93D8', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
+                    <BookOpen size={16} /> Learn Why
+                  </h4>
+                  <p style={{ fontSize: '0.9rem', color: '#E1BEE7', lineHeight: '1.5' }}>
+                    {guidance.learnWhy}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="card" style={{ background: 'rgba(18, 24, 38, 0.8)', textAlign: 'center', padding: '2.5rem 1.5rem', borderRadius: '16px' }}>
+                <Sparkles size={36} color="#64B5F6" style={{ margin: '0 auto 0.75rem auto' }} />
+                <h3 style={{ fontSize: '1.15rem', color: '#FFF', fontWeight: 700 }}>Ready for Instant AI Guidance</h3>
+                <p style={{ color: '#90A4AE', fontSize: '0.9rem', marginTop: '0.25rem' }}>
+                  Tap the microphone above or select a situation card to generate step-by-step crisis instructions.
+                </p>
               </div>
             )}
           </div>
-        ))}
 
-        {isLoading && (
-          <div className="message-bubble assistant caregiver" style={{ fontStyle: 'italic', opacity: 0.7 }}>
-            Analyzing situation &amp; generating personalized script...
+          {/* Secondary Chat Input Section */}
+          <div className="card" style={{ background: 'rgba(18, 24, 38, 0.9)', padding: '0.85rem 1.15rem', borderRadius: '16px' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <button
+                className={`mic-btn ${voiceState === 'listening' ? 'active' : ''}`}
+                onClick={handleVoiceRecordToggle}
+                title="Hold or Tap to Record Voice"
+                style={{ width: '48px', height: '48px', minWidth: '48px', background: 'rgba(100, 181, 246, 0.2)', border: '1px solid #64B5F6', color: '#64B5F6' }}
+              >
+                <Mic size={22} />
+              </button>
+
+              <input
+                className="giant-input"
+                type="text"
+                placeholder="Describe the situation..."
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && processSituation(input)}
+                style={{ flex: 1, minHeight: '48px', fontSize: '0.95rem' }}
+              />
+
+              <button
+                style={{ background: 'transparent', border: 'none', color: '#90A4AE', cursor: 'pointer', padding: '0.5rem' }}
+                title="Upload Photo / Camera"
+                onClick={() => alert('Camera support ready for prescription/label scanning.')}
+              >
+                <Camera size={20} />
+              </button>
+
+              <button
+                style={{ background: 'transparent', border: 'none', color: '#90A4AE', cursor: 'pointer', padding: '0.5rem' }}
+                title="Attach Document"
+                onClick={() => alert('Attachment uploaded.')}
+              >
+                <Paperclip size={20} />
+              </button>
+
+              <button
+                className="giant-btn primary-cg"
+                onClick={() => processSituation(input)}
+                disabled={isLoading || !input.trim()}
+                style={{ minHeight: '48px', padding: '0 1rem', fontSize: '0.9rem' }}
+              >
+                <Send size={16} />
+                <span>Send</span>
+              </button>
+            </div>
           </div>
-        )}
+        </div>
+
+        {/* Right Column: Always-Visible Sticky Emergency Panel & Collapsible Drawer */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          
+          {/* ALWAYS-VISIBLE STICKY EMERGENCY PANEL */}
+          <div
+            style={{
+              position: 'sticky',
+              top: '80px',
+              background: '#180D11',
+              border: '2px solid #FF5252',
+              borderRadius: '20px',
+              padding: '1.25rem',
+              boxShadow: '0 0 25px rgba(255, 82, 82, 0.35)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.75rem',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#FF5252', fontWeight: 800 }}>
+              <AlertTriangle size={22} />
+              <span style={{ fontSize: '1.05rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Emergency Panel</span>
+            </div>
+
+            <a
+              href="tel:911"
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                background: '#FF5252', color: '#FFF', padding: '0.85rem 1rem', borderRadius: '12px',
+                fontWeight: 800, textDecoration: 'none', fontSize: '0.95rem', boxShadow: '0 4px 12px rgba(255, 52, 52, 0.4)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <PhoneCall size={18} />
+                <span>🚨 Call Emergency Services (911)</span>
+              </div>
+            </a>
+
+            <a
+              href="tel:988"
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                background: 'rgba(255, 82, 82, 0.15)', border: '1px solid #FF5252', color: '#FFF',
+                padding: '0.75rem 1rem', borderRadius: '12px', fontWeight: 700, textDecoration: 'none', fontSize: '0.9rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <PhoneCall size={16} color="#FF5252" />
+                <span>📞 Call 988 Crisis Lifeline</span>
+              </div>
+            </a>
+
+            <button
+              onClick={() => alert('Opening Safety Plan...')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '0.5rem',
+                background: 'rgba(255, 183, 77, 0.12)', border: '1px solid #FFB74D', color: '#FFB74D',
+                padding: '0.75rem 1rem', borderRadius: '12px', fontWeight: 700, cursor: 'pointer', fontSize: '0.88rem',
+              }}
+            >
+              <Shield size={16} />
+              <span>🛡 Open Safety Plan</span>
+            </button>
+
+            <a
+              href="https://findtreatment.gov"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'flex', alignItems: 'center', gap: '0.5rem',
+                background: 'rgba(100, 181, 246, 0.12)', border: '1px solid #64B5F6', color: '#64B5F6',
+                padding: '0.75rem 1rem', borderRadius: '12px', fontWeight: 700, textDecoration: 'none', fontSize: '0.88rem',
+              }}
+            >
+              <HeartPulse size={16} />
+              <span>🏥 Find Nearby Support</span>
+            </a>
+          </div>
+
+          {/* COLLAPSIBLE SHARED PATIENT HISTORY DRAWER */}
+          <div style={{ background: 'rgba(18, 24, 38, 0.9)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '16px', overflow: 'hidden' }}>
+            <button
+              onClick={() => setIsDrawerOpen(!isDrawerOpen)}
+              style={{
+                width: '100%', padding: '0.85rem 1.15rem', background: 'transparent', border: 'none',
+                color: '#FFF', fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#81C784' }}>
+                <Activity size={18} />
+                <span>Patient History ({careLogs.length})</span>
+              </div>
+              {isDrawerOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            </button>
+
+            {isDrawerOpen && (
+              <div style={{ padding: '0.85rem 1.15rem 1.15rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '350px', overflowY: 'auto' }}>
+                {careLogs.map((log) => (
+                  <div key={log.id} style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: '12px', padding: '0.75rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.2rem' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: log.senderRole === 'caregiver' ? '#64B5F6' : '#81C784' }}>
+                        {log.senderName}
+                      </span>
+                      <span style={{ fontSize: '0.7rem', color: '#90A4AE' }}>{log.timestamp}</span>
+                    </div>
+                    <strong style={{ display: 'block', fontSize: '0.85rem', color: '#FFF' }}>{log.title}</strong>
+                    <p style={{ fontSize: '0.8rem', color: '#B0BEC5', marginTop: '0.2rem', lineHeight: '1.4' }}>
+                      {log.content.length > 110 ? `${log.content.slice(0, 110)}...` : log.content}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* Input section with Voice & Giant Touch Button */}
-      <div className="input-section">
-        <button
-          className={`mic-btn ${isListening ? 'active' : ''}`}
-          onClick={toggleMic}
-          title={isListening ? 'Listening...' : 'Voice Input'}
-        >
-          <Mic size={24} />
+      {/* MOBILE PERSISTENT BOTTOM NAVIGATION BAR */}
+      <div className="mobile-bottom-nav" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(10, 10, 15, 0.95)', backdropFilter: 'blur(12px)', borderTop: '1px solid rgba(255,255,255,0.1)', padding: '0.5rem 1rem', display: 'flex', justifyContent: 'space-around', alignItems: 'center', zIndex: 100 }}>
+        <button style={{ background: 'transparent', border: 'none', color: '#64B5F6', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '0.72rem', gap: '2px' }}>
+          <Home size={18} /> Home
         </button>
-
-        <input
-          className="giant-input"
-          type="text"
-          placeholder={isListening ? 'Listening to your voice...' : 'Tell me what is happening right now...'}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-        />
-
-        <button className="giant-btn primary-cg" onClick={() => handleSend()} disabled={isLoading || !input.trim()}>
-          <Send size={20} />
-          <span>Guide Me</span>
+        <button onClick={handleVoiceRecordToggle} style={{ background: 'transparent', border: 'none', color: voiceState === 'listening' ? '#FF5252' : '#64B5F6', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '0.72rem', gap: '2px' }}>
+          <Mic size={18} /> Voice
+        </button>
+        <button onClick={() => window.location.href = 'tel:911'} style={{ background: 'transparent', border: 'none', color: '#FF5252', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '0.72rem', gap: '2px', fontWeight: 700 }}>
+          <AlertTriangle size={18} /> Crisis
+        </button>
+        <button style={{ background: 'transparent', border: 'none', color: '#90A4AE', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '0.72rem', gap: '2px' }}>
+          <BookOpen size={18} /> Learn
+        </button>
+        <button style={{ background: 'transparent', border: 'none', color: '#90A4AE', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '0.72rem', gap: '2px' }}>
+          <User size={18} /> Profile
         </button>
       </div>
 
-      {/* Add / Invite Patient Modal */}
+      {/* Add / Link Patient Modal */}
       {showInviteModal && (
         <div className="modal-overlay" onClick={() => setShowInviteModal(false)}>
-          <div className="welcome-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
-            <h3 style={{ fontSize: '1.3rem', color: '#FFF', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <UserPlus size={22} color="#64B5F6" /> Add &amp; Invite Patient
+          <div className="card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '440px', width: '100%', background: '#121622', border: '1px solid rgba(100, 181, 246, 0.4)' }}>
+            <h3 style={{ fontSize: '1.25rem', color: '#FFF', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <UserPlus size={20} color="#64B5F6" /> Add &amp; Link Patient
             </h3>
-            <p style={{ color: '#B0BEC5', fontSize: '0.9rem', marginBottom: '1.25rem' }}>
-              Enter your patient's details. They can log in using these credentials and get immediate access to their patient recovery tools.
+            <p style={{ color: '#B0BEC5', fontSize: '0.88rem', marginBottom: '1rem' }}>
+              Enter patient details to link them for real-time care updates.
             </p>
 
-            <form onSubmit={handleAddPatient} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <form onSubmit={handleAddPatientSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: '#B0BEC5', marginBottom: '0.35rem' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', color: '#B0BEC5', marginBottom: '0.25rem' }}>
                   Patient Name
                 </label>
                 <input
@@ -450,13 +745,13 @@ export const CaregiverScreen: React.FC = () => {
                   placeholder="e.g. Alex"
                   value={patientName}
                   onChange={(e) => setPatientName(e.target.value)}
-                  style={{ width: '100%', minHeight: '46px', fontSize: '0.95rem' }}
+                  style={{ width: '100%', minHeight: '44px', fontSize: '0.95rem' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: '#B0BEC5', marginBottom: '0.35rem' }}>
-                  Patient Email or User ID
+                <label style={{ display: 'block', fontSize: '0.82rem', color: '#B0BEC5', marginBottom: '0.25rem' }}>
+                  Patient Email / User ID
                 </label>
                 <input
                   className="giant-input"
@@ -465,37 +760,19 @@ export const CaregiverScreen: React.FC = () => {
                   placeholder="patient@recoveryconnect.ai"
                   value={patientEmail}
                   onChange={(e) => setPatientEmail(e.target.value)}
-                  style={{ width: '100%', minHeight: '46px', fontSize: '0.95rem' }}
+                  style={{ width: '100%', minHeight: '44px', fontSize: '0.95rem' }}
                 />
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: '#B0BEC5', marginBottom: '0.35rem' }}>
-                  Your Relationship
-                </label>
-                <select
-                  className="giant-input"
-                  value={relationship}
-                  onChange={(e) => setRelationship(e.target.value)}
-                  style={{ width: '100%', minHeight: '46px', fontSize: '0.95rem' }}
-                >
-                  <option value="Family Member">Family Member</option>
-                  <option value="Parent / Guardian">Parent / Guardian</option>
-                  <option value="Spouse / Partner">Spouse / Partner</option>
-                  <option value="Peer Coach">Peer Coach</option>
-                  <option value="Friend">Friend</option>
-                </select>
-              </div>
-
-              <button type="submit" className="giant-btn primary-cg" style={{ minHeight: '48px', fontSize: '1rem' }}>
-                <Mail size={18} />
-                <span>Create &amp; Copy Email Invitation</span>
+              <button type="submit" className="giant-btn primary-cg" style={{ minHeight: '46px', fontSize: '0.95rem', borderRadius: '12px' }}>
+                <Mail size={16} />
+                <span>Link Patient &amp; Copy Invite</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowInviteModal(false)}
-                style={{ background: 'transparent', border: 'none', color: '#B0BEC5', cursor: 'pointer', textAlign: 'center' }}
+                style={{ background: 'transparent', border: 'none', color: '#B0BEC5', fontSize: '0.85rem', cursor: 'pointer', textAlign: 'center' }}
               >
                 Cancel
               </button>

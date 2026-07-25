@@ -5,33 +5,36 @@ import { CaregiverScreen } from './components/CaregiverScreen';
 import { ResourcesScreen } from './components/ResourcesScreen';
 import { SafetyPlanScreen } from './components/SafetyPlanScreen';
 import { EmergencyModal } from './components/EmergencyModal';
-import { WelcomeModal } from './components/WelcomeModal';
+import { LandingPage } from './components/LandingPage';
 
 // ---- Session Persistence (Local-First Privacy) ----
 const SESSION_KEY = 'rc_session_v1';
 
-function loadSession(): { view: ScreenView; firstVisit?: boolean } {
+function loadSession(): { view: ScreenView; isLanding: boolean } {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     if (raw) return JSON.parse(raw);
   } catch { /* ignore */ }
-  return { view: 'individual', firstVisit: true };
+  return { view: 'caregiver', isLanding: true };
 }
 
-function saveSession(view: ScreenView): void {
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ view, firstVisit: false, lastAccessed: new Date().toISOString() }));
+function saveSession(view: ScreenView, isLanding: boolean): void {
+  localStorage.setItem(
+    SESSION_KEY,
+    JSON.stringify({ view, isLanding, lastAccessed: new Date().toISOString() })
+  );
 }
 
 export const App: React.FC = () => {
   const session = loadSession();
   const [activeView, setActiveView] = useState<ScreenView>(session.view);
+  const [isLandingOpen, setIsLandingOpen] = useState<boolean>(session.isLanding ?? true);
   const [isEmergencyOpen, setIsEmergencyOpen] = useState(false);
-  const [isWelcomeOpen, setIsWelcomeOpen] = useState(session.firstVisit ?? false);
 
-  // Persist active view to localStorage
+  // Persist active view and landing state
   useEffect(() => {
-    saveSession(activeView);
-  }, [activeView]);
+    saveSession(activeView, isLandingOpen);
+  }, [activeView, isLandingOpen]);
 
   // Derive CSS class for persona-specific theming
   const themeClass =
@@ -39,6 +42,28 @@ export const App: React.FC = () => {
     : activeView === 'caregiver' ? 'caregiver'
     : activeView === 'resources' ? 'individual'
     : 'individual';
+
+  const handleSelectPersonaFromLanding = (view: ScreenView) => {
+    setActiveView(view);
+    setIsLandingOpen(false);
+    saveSession(view, false);
+  };
+
+  // If user is on initial landing page, render dedicated LandingPage component ONLY
+  if (isLandingOpen) {
+    return (
+      <>
+        <LandingPage
+          onSelectPersona={handleSelectPersonaFromLanding}
+          onOpenEmergency={() => setIsEmergencyOpen(true)}
+        />
+        <EmergencyModal
+          isOpen={isEmergencyOpen}
+          onClose={() => setIsEmergencyOpen(false)}
+        />
+      </>
+    );
+  }
 
   const renderScreen = () => {
     switch (activeView) {
@@ -55,7 +80,7 @@ export const App: React.FC = () => {
         activeView={activeView}
         setActiveView={setActiveView}
         onOpenEmergency={() => setIsEmergencyOpen(true)}
-        onOpenWelcome={() => setIsWelcomeOpen(true)}
+        onOpenWelcome={() => setIsLandingOpen(true)}
       />
 
       <main className="main-content">
@@ -69,16 +94,6 @@ export const App: React.FC = () => {
       <EmergencyModal
         isOpen={isEmergencyOpen}
         onClose={() => setIsEmergencyOpen(false)}
-      />
-
-      <WelcomeModal
-        isOpen={isWelcomeOpen}
-        onClose={() => setIsWelcomeOpen(false)}
-        onSelectPersona={(view) => {
-          setActiveView(view);
-          saveSession(view);
-        }}
-        onOpenEmergency={() => setIsEmergencyOpen(true)}
       />
     </div>
   );

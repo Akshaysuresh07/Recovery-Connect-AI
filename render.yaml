@@ -2,10 +2,10 @@
 # RecoveryConnect AI — Render Infrastructure Blueprint
 # =========================================================
 # Deploys:
-# 1. Managed PostgreSQL Database (with pgvector)
-# 2. FastAPI AI Microservice (Python)
-# 3. Node Express Gateway (WebSockets + REST)
-# 4. React Web App Frontend (Vite Static Site)
+# 1. FastAPI AI Microservice (Python / Uvicorn / Gemini 2.0)
+# 2. Node Express Gateway (REST + Supabase/Prisma)
+# 3. React Web App Frontend (Vite Static Site)
+# 4. Managed PostgreSQL Database (with pgvector)
 
 services:
   # ---- 1. Python FastAPI AI Microservice ----
@@ -20,6 +20,8 @@ services:
     envVars:
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: gemini-flash-latest
       - key: PYTHON_VERSION
         value: 3.11.9
 
@@ -49,7 +51,6 @@ services:
   - type: web
     name: recoveryconnect-web
     env: static
-    region: oregon
     plan: free
     rootDir: packages/web
     buildCommand: npm install && npm run build
@@ -63,12 +64,12 @@ services:
         fromService:
           type: web
           name: recoveryconnect-gateway
-          property: url
+          property: host
       - key: VITE_AI_SERVICE_URL
         fromService:
           type: web
           name: recoveryconnect-ai-service
-          property: url
+          property: host
 
 databases:
   # ---- 4. PostgreSQL Database ----
