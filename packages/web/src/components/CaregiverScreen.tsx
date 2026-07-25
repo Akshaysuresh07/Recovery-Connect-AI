@@ -206,7 +206,7 @@ export const CaregiverScreen: React.FC<{ isLoggedIn?: boolean }> = ({ isLoggedIn
       // Post script to Shared Care Log for patient access
       addSharedCareLogEntry({
         senderRole: 'caregiver',
-        senderName: 'Sarah (Caregiver)',
+        senderName: 'Caregiver',
         type: 'script',
         title: `Care Guidance: ${situationText.slice(0, 32)}...`,
         content: rawText,

@@ -111,7 +111,7 @@ export const IndividualScreen: React.FC = () => {
       // Log patient check-in to Shared Care Log
       addSharedCareLogEntry({
         senderRole: 'patient',
-        senderName: 'Alex (Patient)',
+        senderName: 'Patient',
         type: 'checkin',
         title: `Patient Check-In`,
         content: userText,
@@ -136,10 +136,10 @@ export const IndividualScreen: React.FC = () => {
   const handleCompleteGrounding = () => {
     addSharedCareLogEntry({
       senderRole: 'patient',
-      senderName: 'Alex (Patient)',
+      senderName: 'Patient',
       type: 'grounding',
       title: 'Completed 5-4-3-2-1 Grounding',
-      content: 'Alex completed a sensory refocusing breathing exercise.',
+      content: 'Patient completed a sensory refocusing breathing exercise.',
     });
     alert('Grounding exercise logged! Your caregiver will see this in their live care feed.');
   };
@@ -193,7 +193,7 @@ export const IndividualScreen: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           <h2 style={{ fontSize: '1.25rem', color: '#81C784', fontWeight: 700 }}>Patient Support &amp; Grounding</h2>
           <span style={{ background: 'rgba(129, 199, 132, 0.12)', border: '1px solid rgba(129, 199, 132, 0.3)', color: '#81C784', padding: '0.2rem 0.65rem', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
-            Connected to Caregiver: Sarah
+            Connected Caregiver Active
           </span>
         </div>
 
@@ -345,7 +345,7 @@ export const IndividualScreen: React.FC = () => {
               <Users size={18} /> Caregiver Guidance &amp; Messages
             </h3>
             <p style={{ color: '#B0BEC5', fontSize: '0.8rem', marginBottom: '1rem', lineHeight: '1.4' }}>
-              Support messages and scripts sent by your connected caregiver (Sarah).
+              Support messages and scripts sent by your connected caregiver.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>

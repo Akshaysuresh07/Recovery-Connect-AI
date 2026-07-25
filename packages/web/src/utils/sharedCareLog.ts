@@ -15,26 +15,7 @@ export function getSharedCareLog(): CareLogEntry[] {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch { /* ignore */ }
-  return [
-    {
-      id: 'default-1',
-      senderRole: 'caregiver',
-      senderName: 'Sarah (Caregiver)',
-      type: 'script',
-      title: 'Support Words for Alex',
-      content: '"I noticed you might be going through something. I am right here with you. Take a slow breath."',
-      timestamp: 'Today at 10:15 AM',
-    },
-    {
-      id: 'default-2',
-      senderRole: 'patient',
-      senderName: 'Alex (Patient)',
-      type: 'grounding',
-      title: 'Completed 5-4-3-2-1 Breathing',
-      content: 'Alex completed a 5-minute sensory refocusing breathing exercise.',
-      timestamp: 'Today at 10:30 AM',
-    },
-  ];
+  return [];
 }
 
 export function addSharedCareLogEntry(entry: Omit<CareLogEntry, 'id' | 'timestamp'>): CareLogEntry {
