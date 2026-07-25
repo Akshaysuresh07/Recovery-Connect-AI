@@ -703,24 +703,7 @@ export const CaregiverScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* MOBILE PERSISTENT BOTTOM NAVIGATION BAR */}
-      <div className="mobile-bottom-nav" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(10, 10, 15, 0.95)', backdropFilter: 'blur(12px)', borderTop: '1px solid rgba(255,255,255,0.1)', padding: '0.5rem 1rem', display: 'flex', justifyContent: 'space-around', alignItems: 'center', zIndex: 100 }}>
-        <button style={{ background: 'transparent', border: 'none', color: '#64B5F6', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '0.72rem', gap: '2px' }}>
-          <Home size={18} /> Home
-        </button>
-        <button onClick={handleVoiceRecordToggle} style={{ background: 'transparent', border: 'none', color: voiceState === 'listening' ? '#FF5252' : '#64B5F6', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '0.72rem', gap: '2px' }}>
-          <Mic size={18} /> Voice
-        </button>
-        <button onClick={() => window.location.href = 'tel:911'} style={{ background: 'transparent', border: 'none', color: '#FF5252', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '0.72rem', gap: '2px', fontWeight: 700 }}>
-          <AlertTriangle size={18} /> Crisis
-        </button>
-        <button style={{ background: 'transparent', border: 'none', color: '#90A4AE', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '0.72rem', gap: '2px' }}>
-          <BookOpen size={18} /> Learn
-        </button>
-        <button style={{ background: 'transparent', border: 'none', color: '#90A4AE', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '0.72rem', gap: '2px' }}>
-          <User size={18} /> Profile
-        </button>
-      </div>
+
 
       {/* Add / Link Patient Modal */}
       {showInviteModal && (
