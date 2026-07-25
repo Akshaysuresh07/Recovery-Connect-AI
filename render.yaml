@@ -39,6 +39,10 @@ services:
         fromDatabase:
           name: recoveryconnect-db
           property: connectionString
+      - key: DIRECT_URL
+        fromDatabase:
+          name: recoveryconnect-db
+          property: connectionString
       - key: AI_SERVICE_URL
         fromService:
           type: web
