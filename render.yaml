@@ -53,7 +53,7 @@ services:
     env: static
     rootDir: packages/web
     buildCommand: npm install && npm run build
-    staticPublishPath: packages/web/dist
+    staticPublishPath: dist
     routes:
       - type: rewrite
         source: /*
