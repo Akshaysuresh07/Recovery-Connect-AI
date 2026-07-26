@@ -11,7 +11,7 @@ interface Message {
   safetyStatus?: string;
 }
 
-export const IndividualScreen: React.FC<{ isLoggedIn?: boolean }> = ({ isLoggedIn = false }) => {
+export const IndividualScreen: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
@@ -193,9 +193,9 @@ export const IndividualScreen: React.FC<{ isLoggedIn?: boolean }> = ({ isLoggedI
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           <h2 style={{ fontSize: '1.25rem', color: '#81C784', fontWeight: 700 }}>Patient Support &amp; Grounding</h2>
           <span style={{
-            background: isLoggedIn ? 'rgba(129, 199, 132, 0.12)' : 'rgba(255, 183, 77, 0.12)',
-            border: isLoggedIn ? '1px solid rgba(129, 199, 132, 0.3)' : '1px solid rgba(255, 183, 77, 0.3)',
-            color: isLoggedIn ? '#81C784' : '#FFB74D',
+            background: 'rgba(129, 199, 132, 0.12)',
+            border: '1px solid rgba(129, 199, 132, 0.3)',
+            color: '#81C784',
             padding: '0.2rem 0.65rem',
             borderRadius: '12px',
             fontSize: '0.8rem',
@@ -204,32 +204,30 @@ export const IndividualScreen: React.FC<{ isLoggedIn?: boolean }> = ({ isLoggedI
             alignItems: 'center',
             gap: '0.3rem',
           }}>
-            {isLoggedIn ? '🟢 Connected Caregiver Active' : '🔒 Guest Mode (Sign in to Link Caregiver)'}
+            🟢 Connected Caregiver Active
           </span>
         </div>
 
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          {isLoggedIn && (
-            <button
-              onClick={() => setShowCaregiverLog(!showCaregiverLog)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                background: showCaregiverLog ? 'rgba(100, 181, 246, 0.2)' : 'rgba(255, 255, 255, 0.06)',
-                border: showCaregiverLog ? '1px solid #64B5F6' : '1px solid rgba(255, 255, 255, 0.15)',
-                color: showCaregiverLog ? '#64B5F6' : '#B0BEC5',
-                padding: '0.4rem 0.85rem',
-                borderRadius: '16px',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              <Users size={15} />
-              <span>{showCaregiverLog ? 'Hide Care Log' : 'Caregiver Messages'}</span>
-            </button>
-          )}
+          <button
+            onClick={() => setShowCaregiverLog(!showCaregiverLog)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              background: showCaregiverLog ? 'rgba(100, 181, 246, 0.2)' : 'rgba(255, 255, 255, 0.06)',
+              border: showCaregiverLog ? '1px solid #64B5F6' : '1px solid rgba(255, 255, 255, 0.15)',
+              color: showCaregiverLog ? '#64B5F6' : '#B0BEC5',
+              padding: '0.4rem 0.85rem',
+              borderRadius: '16px',
+              fontSize: '0.85rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            <Users size={15} />
+            <span>{showCaregiverLog ? 'Hide Care Log' : 'Caregiver Messages'}</span>
+          </button>
 
           <button
             className="giant-btn"
@@ -351,8 +349,8 @@ export const IndividualScreen: React.FC<{ isLoggedIn?: boolean }> = ({ isLoggedI
           </div>
         </div>
 
-        {/* Right Side: Caregiver Shared Support Log (Shown ONLY when logged in) */}
-        {isLoggedIn && showCaregiverLog && (
+        {/* Right Side: Caregiver Shared Support Log */}
+        {showCaregiverLog && (
           <div style={{ background: 'rgba(18, 24, 38, 0.9)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '16px', padding: '1rem', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
             <h3 style={{ fontSize: '1rem', color: '#64B5F6', fontWeight: 700, marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <Users size={18} /> Caregiver Guidance &amp; Messages ({careLogs.length})

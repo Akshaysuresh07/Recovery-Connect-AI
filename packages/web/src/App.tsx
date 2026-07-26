@@ -32,14 +32,7 @@ export const App: React.FC = () => {
   const [isLandingOpen, setIsLandingOpen] = useState<boolean>(session.isLanding ?? true);
   const [isEmergencyOpen, setIsEmergencyOpen] = useState(false);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
-    try { return localStorage.getItem('rc_logged_in') === 'true'; } catch { return false; }
-  });
-
-  const handleLogin = () => {
-    setIsLoggedIn(true);
-    try { localStorage.setItem('rc_logged_in', 'true'); } catch { /* ignore */ }
-  };
+  const isLoggedIn = true;
 
   // Persist active view and landing state
   useEffect(() => {
@@ -106,7 +99,6 @@ export const App: React.FC = () => {
         onClose={() => setIsWelcomeOpen(false)}
         onSelectPersona={(view) => { setActiveView(view); setIsWelcomeOpen(false); }}
         onOpenEmergency={() => setIsEmergencyOpen(true)}
-        onLogin={handleLogin}
       />
 
       <EmergencyModal

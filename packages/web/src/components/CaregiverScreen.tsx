@@ -122,7 +122,7 @@ function parseDynamicGeminiScript(
   };
 }
 
-export const CaregiverScreen: React.FC<{ isLoggedIn?: boolean }> = ({ isLoggedIn = false }) => {
+export const CaregiverScreen: React.FC = () => {
   // Voice & Interaction State
   const [voiceState, setVoiceState] = useState<'idle' | 'listening' | 'processing'>('idle');
   const [voiceTranscript, setVoiceTranscript] = useState('');
@@ -734,57 +734,42 @@ export const CaregiverScreen: React.FC<{ isLoggedIn?: boolean }> = ({ isLoggedIn
           {/* COLLAPSIBLE SHARED PATIENT HISTORY DRAWER */}
           <div style={{ background: 'rgba(18, 24, 38, 0.9)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '16px', overflow: 'hidden' }}>
             <button
-              onClick={() => isLoggedIn && setIsDrawerOpen(!isDrawerOpen)}
+              onClick={() => setIsDrawerOpen(!isDrawerOpen)}
               style={{
                 width: '100%', padding: '0.85rem 1.15rem', background: 'transparent', border: 'none',
-                color: '#FFF', fontWeight: 700, fontSize: '0.95rem', cursor: isLoggedIn ? 'pointer' : 'default',
+                color: '#FFF', fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#81C784' }}>
                 <Activity size={18} />
-                <span>Patient History {isLoggedIn ? `(${careLogs.length})` : ''}</span>
+                <span>Patient History ({careLogs.length})</span>
               </div>
-              {isLoggedIn ? (
-                isDrawerOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />
-              ) : (
-                <Lock size={16} color="#90A4AE" />
-              )}
+              {isDrawerOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
             </button>
 
-            {isLoggedIn ? (
-              isDrawerOpen && (
-                <div style={{ padding: '0.85rem 1.15rem 1.15rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '350px', overflowY: 'auto' }}>
-                {careLogs.map((log) => (
-                  <div key={log.id} style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: '12px', padding: '0.75rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.2rem' }}>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: log.senderRole === 'caregiver' ? '#64B5F6' : '#81C784' }}>
-                        {log.senderName}
-                      </span>
-                      <span style={{ fontSize: '0.7rem', color: '#90A4AE' }}>{log.timestamp}</span>
+            {isDrawerOpen && (
+              <div style={{ padding: '0.85rem 1.15rem 1.15rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '350px', overflowY: 'auto' }}>
+                {careLogs.length === 0 ? (
+                  <p style={{ color: '#90A4AE', fontSize: '0.85rem', fontStyle: 'italic', padding: '0.5rem 0' }}>
+                    No patient history logged yet. Generated guidance scripts will appear here.
+                  </p>
+                ) : (
+                  careLogs.map((log) => (
+                    <div key={log.id} style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: '12px', padding: '0.75rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.2rem' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: log.senderRole === 'caregiver' ? '#64B5F6' : '#81C784' }}>
+                          {log.senderName}
+                        </span>
+                        <span style={{ fontSize: '0.7rem', color: '#90A4AE' }}>{log.timestamp}</span>
+                      </div>
+                      <strong style={{ display: 'block', fontSize: '0.85rem', color: '#FFF' }}>{log.title}</strong>
+                      <p style={{ fontSize: '0.8rem', color: '#B0BEC5', marginTop: '0.2rem', lineHeight: '1.4' }}>
+                        {log.content.length > 110 ? `${log.content.slice(0, 110)}...` : log.content}
+                      </p>
                     </div>
-                    <strong style={{ display: 'block', fontSize: '0.85rem', color: '#FFF' }}>{log.title}</strong>
-                    <p style={{ fontSize: '0.8rem', color: '#B0BEC5', marginTop: '0.2rem', lineHeight: '1.4' }}>
-                      {log.content.length > 110 ? `${log.content.slice(0, 110)}...` : log.content}
-                    </p>
-                  </div>
-                ))}
-                </div>
-              )
-            ) : (
-              /* Login gate — shown to guest users */
-              <div style={{ padding: '1rem 1.15rem', display: 'flex', alignItems: 'center', gap: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(255,183,77,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Lock size={18} color="#FFB74D" />
-                </div>
-                <div>
-                  <strong style={{ fontSize: '0.88rem', color: '#FFB74D', display: 'block' }}>
-                    Sign in to view Patient History
-                  </strong>
-                  <span style={{ fontSize: '0.78rem', color: '#90A4AE' }}>
-                    Session logs are only available to authenticated caregivers.
-                  </span>
-                </div>
+                  ))
+                )}
               </div>
             )}
           </div>

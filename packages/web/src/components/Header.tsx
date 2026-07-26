@@ -84,7 +84,7 @@ export const Header: React.FC<HeaderProps> = ({
             cursor: 'pointer',
           }}
         >
-          Switch / Sign In
+          Switch Role
         </button>
 
         <button
